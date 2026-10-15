@@ -1,0 +1,443 @@
+package com.zoneofyourown.solar.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.zoneofyourown.solar.Screen
+import com.zoneofyourown.solar.SolarViewModel
+import com.zoneofyourown.solar.core.Appearance
+import com.zoneofyourown.solar.core.ClockPreferences
+import com.zoneofyourown.solar.core.LocationMode
+import com.zoneofyourown.solar.core.SolarCalculator
+import com.zoneofyourown.solar.location.Position
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.min
+
+@Composable
+fun SolarApp(
+    model: SolarViewModel,
+    requestLocation: () -> Unit,
+    openAppSettings: () -> Unit,
+    openLocationSettings: () -> Unit,
+    setDarkSystemBars: (Boolean) -> Unit,
+) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> model.onForeground()
+                Lifecycle.Event.ON_STOP -> model.onBackground()
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) model.onForeground()
+        onDispose { owner.lifecycle.removeObserver(observer); model.onBackground() }
+    }
+    BackHandler(model.screen in listOf(Screen.LOCATION, Screen.CLOCKS, Screen.PREFERENCES)) { model.back() }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(model.message) {
+        model.message?.let { snackbar.showSnackbar(it); model.clearMessage() }
+    }
+    SolarTheme(model.preferences, setDarkSystemBars) {
+        Scaffold(
+            topBar = {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (model.screen in listOf(Screen.LOCATION, Screen.CLOCKS)) {
+                        IconButton(onClick = model::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    }
+                    Text(
+                        when (model.screen) {
+                            Screen.CLOCKS -> "Clock settings"
+                            Screen.PREFERENCES -> "Preferences"
+                            Screen.LOCATION -> "Your location"
+                            else -> "Solar Time"
+                        },
+                        Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+                    )
+                    if (model.screen == Screen.TODAY && model.position != null) {
+                        IconButton(onClick = model::openClocks) { Icon(Icons.Default.Settings, "Clock settings") }
+                    }
+                }
+            },
+            bottomBar = {
+                if (model.position != null) {
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = model.screen != Screen.PREFERENCES,
+                            onClick = model::showToday,
+                            icon = { SunIcon(color = LocalContentColor.current) },
+                            label = { Text("Today") }, modifier = Modifier.testTag("nav-today"),
+                        )
+                        NavigationBarItem(
+                            selected = model.screen == Screen.PREFERENCES,
+                            onClick = model::showPreferences,
+                            icon = { PreferenceIcon() }, label = { Text("Preferences") }, modifier = Modifier.testTag("nav-preferences"),
+                        )
+                    }
+                }
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                if (!model.loaded) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                else when (model.screen) {
+                    Screen.WELCOME -> WelcomeScreen(model, requestLocation)
+                    Screen.TODAY -> model.position?.let { TodayScreen(it, model.now, model.preferences, model.locating, model.locationError, model::openClocks, { model.openLocation() }) }
+                        ?: WelcomeScreen(model, requestLocation)
+                    Screen.LOCATION -> LocationScreen(model, requestLocation, openAppSettings, openLocationSettings)
+                    Screen.CLOCKS -> ClockSettingsScreen(model)
+                    Screen.PREFERENCES -> PreferencesScreen(model)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeScreen(model: SolarViewModel, requestLocation: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(32.dp))
+        SunIcon(Modifier.size(80.dp))
+        Spacer(Modifier.height(8.dp))
+        Text("Local solar time", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
+        Text("Choose a location to get started.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = { model.selectExample() }, modifier = Modifier.fillMaxWidth().testTag("choose-example")) { Text("Try Chapel Hill example") }
+        OutlinedButton(onClick = requestLocation, modifier = Modifier.fillMaxWidth()) { Text("Use device location") }
+        TextButton(onClick = { model.openLocation(manual = true) }) { Text("Enter coordinates") }
+    }
+}
+
+@Composable
+private fun ClockTime(value: String, maximumSp: Float, modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale
+        val size = min(maximumSp, maxWidth.value / (value.length * .64f * scale)).coerceAtLeast(12f)
+        Text(value, fontFamily = FontFamily.Monospace, fontSize = size.sp, fontWeight = FontWeight.Normal, maxLines = 1, color = color)
+    }
+}
+
+@Composable
+private fun TodayScreen(
+    position: Position, now: Instant, preferences: ClockPreferences, locating: Boolean, locationError: String?,
+    openClocks: () -> Unit, openLocation: () -> Unit,
+) {
+    val zone = ZoneId.systemDefault()
+    val localDate = now.atZone(zone).toLocalDate()
+    val solar = SolarCalculator.calculate(now, position.coordinates.longitude)
+    val delta = solar.longitudeMinutes + solar.equationOfTimeMinutes - zone.rules.getOffset(now).totalSeconds / 60.0
+    var expanded by remember { mutableStateOf(false) }
+    val explanation = remember { BringIntoViewRequester() }
+    LaunchedEffect(expanded) { if (expanded) explanation.bringIntoView() }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(dateText(localDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            AssistChip(onClick = openLocation, label = { Text(sourceLabel(position)) }, modifier = Modifier.testTag("location-source"))
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF173F53), contentColor = Color.White)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Local solar time", style = MaterialTheme.typography.labelLarge)
+                ClockTime(clockText(solar.apparent, preferences.seconds), 56f, Modifier.testTag("solar-time"))
+                if (solar.apparent.toLocalDate() != localDate) Text(dateLabel(solar.apparent.toLocalDate(), localDate), style = MaterialTheme.typography.bodySmall)
+                SolarHourTrack(solar.apparent)
+                HorizontalDivider(color = Color.White.copy(alpha = .2f))
+                Text(position.label, style = MaterialTheme.typography.bodyMedium)
+                Text(coordinatesText(position), style = MaterialTheme.typography.bodySmall, color = Color(0xFFC5D9E0), modifier = Modifier.testTag("coordinates"))
+            }
+        }
+        if (position.mode == LocationMode.DEVICE) {
+            Text(fixText(position, locating), style = MaterialTheme.typography.bodySmall,
+                color = if (position.isStale()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (locationError != null) TextButton(onClick = openLocation) { Text("Location needs attention") }
+        }
+        TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("explain-difference")) {
+            Text("${durationText(abs(delta), signed = false)} ${if (delta < 0) "behind" else "ahead of"} ${zoneAbbreviation(now, zone)}")
+        }
+        val noon = SolarCalculator.nextSolarNoon(now, position.coordinates.longitude)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SunIcon()
+            Column(Modifier.weight(1f)) {
+                Text("Next solar noon", style = MaterialTheme.typography.labelLarge)
+                Text("${clockText(noon, zone, false)} ${zoneAbbreviation(noon, zone)} · ${dateLabel(noon.atZone(zone).toLocalDate(), localDate)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("approx.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Clocks", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (preferences.clocks.count > 0) TextButton(onClick = openClocks) { Text("Edit") }
+        }
+        val cards = buildList {
+            val clocks = preferences.clocks
+            if (clocks.local) add(DisplayClock("Local time", now.atZone(zone).toLocalDateTime(), "${city(zone)} · ${zoneAbbreviation(now, zone)}"))
+            if (clocks.utc) add(DisplayClock("UTC", now.atOffset(ZoneOffset.UTC).toLocalDateTime(), "Coordinated Universal Time"))
+            if (clocks.home) {
+                val home = clocks.safeHomeZone()
+                val dst = if (home.rules.isDaylightSavings(now)) " · DST" else ""
+                add(DisplayClock("Home · ${city(home)}", now.atZone(home).toLocalDateTime(), "${zoneAbbreviation(now, home)} · ${offsetText(now, home)}$dst"))
+            }
+            if (clocks.mean) add(DisplayClock("Mean solar", solar.mean, "UTC ${durationText(solar.longitudeMinutes)}"))
+        }
+        if (cards.isEmpty()) {
+            OutlinedButton(onClick = openClocks, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) { Text("+  Add clocks") }
+        } else for (row in cards.chunked(2)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (card in row) ComparisonClock(card, preferences.seconds, localDate, Modifier.weight(1f))
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Column(Modifier.bringIntoViewRequester(explanation), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) { Text(if (expanded) "Hide calculation" else "Why is the time different?") }
+            if (expanded) {
+                OutlinedCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CalculationRow("UTC", clockText(now, ZoneOffset.UTC, true))
+                        CalculationRow("Longitude offset", durationText(solar.longitudeMinutes))
+                        CalculationRow("Seasonal correction", durationText(solar.equationOfTimeMinutes))
+                        Text("Solar time = UTC + longitude offset + seasonal correction.", style = MaterialTheme.typography.bodySmall)
+                        val previous = SolarCalculator.equationOfTime(now.minusSeconds(7 * 86_400L))
+                        val change = solar.equationOfTimeMinutes - previous
+                        Text("The seasonal correction is ${durationText(abs(change), false)} ${if (change >= 0) "larger" else "smaller"} than a week ago.", style = MaterialTheme.typography.bodySmall)
+                        Text("Solar time does not follow daylight saving time. At solar noon, the solar clock reads 12:00.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+private data class DisplayClock(val label: String, val time: LocalDateTime, val note: String)
+
+@Composable
+private fun ComparisonClock(clock: DisplayClock, seconds: Boolean, reference: LocalDate, modifier: Modifier) {
+    OutlinedCard(modifier) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(clock.label, style = MaterialTheme.typography.labelLarge)
+            ClockTime(clockText(clock.time, seconds), 28f)
+            Text(clock.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (clock.time.toLocalDate() != reference) Text(dateLabel(clock.time.toLocalDate(), reference), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun CalculationRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun SolarHourTrack(time: LocalDateTime) {
+    val fraction = time.toLocalTime().toSecondOfDay() / 86_400f
+    val line = Color(0xFF88A6B5)
+    val marker = Color(0xFFF3C27E)
+    Column {
+        Canvas(Modifier.fillMaxWidth().height(23.dp)) {
+            val y = size.height / 2
+            drawLine(line, Offset(4.dp.toPx(), y), Offset(size.width - 4.dp.toPx(), y), strokeWidth = 1.dp.toPx())
+            drawCircle(marker, 5.dp.toPx(), Offset(fraction.coerceIn(.03f, .97f) * size.width, y))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (hour in listOf("00", "06", "12", "18", "24")) Text(hour, fontSize = 10.sp, color = Color(0xFFC5D9E0))
+        }
+    }
+}
+
+@Composable
+private fun LocationScreen(model: SolarViewModel, requestLocation: () -> Unit, appSettings: () -> Unit, deviceSettings: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        model.position?.let { position ->
+            OutlinedCard {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel("Current location")
+                    Text(position.label, fontWeight = FontWeight.Medium)
+                    Text(coordinatesText(position), style = MaterialTheme.typography.bodyMedium)
+                    if (position.mode == LocationMode.DEVICE) Text(fixText(position, model.locating), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Text("Device location is used while the app is open. Location history is not saved.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = requestLocation, enabled = !model.locating, modifier = Modifier.fillMaxWidth()) { Text(if (model.locating) "Finding location…" else "Use device location") }
+        if (model.locating) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            TextButton(onClick = model::cancelLocation) { Text("Cancel request") }
+        }
+        model.locationError?.let { error ->
+            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = appSettings) { Text("App settings") }
+                TextButton(onClick = deviceSettings) { Text("Location settings") }
+            }
+        }
+        ChoiceRow("Chapel Hill example", "35.91320, −79.05580 · Sample coordinates", Modifier.testTag("choose-example")) { model.selectExample() }
+        TextButton(onClick = { model.manualExpanded = !model.manualExpanded }, contentPadding = PaddingValues(0.dp)) { Text("Enter coordinates manually") }
+        if (model.manualExpanded) {
+            OutlinedTextField(model.manualName, { model.manualName = it }, label = { Text("Place label (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(model.manualLatitude, { model.manualLatitude = it }, label = { Text("Latitude") }, placeholder = { Text("35.91320") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth().testTag("manual-latitude"))
+            OutlinedTextField(model.manualLongitude, { model.manualLongitude = it }, label = { Text("Longitude") }, placeholder = { Text("-79.05580") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { model.selectManual() }), modifier = Modifier.fillMaxWidth().testTag("manual-longitude"))
+            Text("West and south are negative.", style = MaterialTheme.typography.bodySmall)
+            model.manualError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("manual-error")) }
+            Button(onClick = model::selectManual, modifier = Modifier.fillMaxWidth()) { Text("Use these coordinates") }
+        }
+    }
+}
+
+@Composable
+private fun ClockSettingsScreen(model: SolarViewModel) {
+    val draft = model.clockDraft
+    val home = draft.safeHomeZone()
+    val zoneIds = remember { ZoneId.getAvailableZoneIds().sorted() }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SectionLabel("Shown on Today")
+                Text("${draft.count} / 4", style = MaterialTheme.typography.bodySmall)
+            }
+            SwitchRow("Local time", "${city(ZoneId.systemDefault())} · ${zoneAbbreviation(model.now, ZoneId.systemDefault())}", draft.local, "clock-local") { model.clockDraft = draft.copy(local = it) }
+            SwitchRow("UTC", "Coordinated Universal Time", draft.utc, "clock-utc") { model.clockDraft = draft.copy(utc = it) }
+            SwitchRow("Home time", if (draft.home) city(home) else "Select a time zone", draft.home, "clock-home") { model.clockDraft = draft.copy(home = it) }
+            if (draft.home) {
+                OutlinedTextField(model.zoneQuery, { model.zoneQuery = it }, label = { Text("Home time zone") }, placeholder = { Text("Search city or time zone") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("zone-search"))
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(city(home), fontWeight = FontWeight.Medium)
+                        ClockTime(clockText(model.now, home, false), 32f)
+                        Text("${offsetText(model.now, home)} · ${dateText(model.now.atZone(home).toLocalDate())}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                val query = model.zoneQuery.trim().lowercase(Locale.ROOT)
+                val candidates = if (query.isEmpty()) listOf(home.id, "Asia/Shanghai", "America/New_York", "Europe/London", "Asia/Tokyo", "Asia/Kathmandu").distinct()
+                    else zoneIds.filter { it.replace('_', ' ').lowercase(Locale.ROOT).contains(query) || zoneAlias(it).contains(query) }.take(8)
+                if (candidates.isEmpty()) Text("No matching time zone.", style = MaterialTheme.typography.bodySmall)
+                for (id in candidates) {
+                    val zone = ZoneId.of(id)
+                    Row(
+                        Modifier.fillMaxWidth().testTag("zone-$id").clickable { model.clockDraft = model.clockDraft.copy(homeZone = id) }.padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(city(zone), style = MaterialTheme.typography.bodyMedium)
+                            Text(id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(clockText(model.now, zone, false), style = MaterialTheme.typography.bodyMedium)
+                        if (home.id == id) Icon(Icons.Default.Check, "Selected", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+            SwitchRow("Mean solar time", "Without seasonal correction", draft.mean, "clock-mean") { model.clockDraft = draft.copy(mean = it) }
+            Spacer(Modifier.height(8.dp))
+        }
+        HorizontalDivider()
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (draft != model.preferences.clocks) "Unsaved changes" else "", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = model::cancelClocks, enabled = !model.savingClocks) { Text("Cancel") }
+            }
+            Button(onClick = model::saveClocks, enabled = !model.savingClocks, modifier = Modifier.fillMaxWidth().testTag("save-clocks")) { Text(if (model.savingClocks) "Saving…" else "Save clocks") }
+        }
+    }
+}
+
+@Composable
+private fun PreferencesScreen(model: SolarViewModel) {
+    val preferences = model.preferences
+    var resetDialog by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Text("Saved automatically", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionLabel("Display")
+        SwitchRow("Show seconds", checked = preferences.seconds, tag = "pref-seconds", onChange = model::setSeconds)
+        PreferenceMenu("Appearance", when (preferences.appearance) { Appearance.SYSTEM -> "Match device"; Appearance.LIGHT -> "Light"; Appearance.DARK -> "Dark" },
+            listOf("Match device", "Light", "Dark"), "pref-appearance") { value -> model.setAppearance(when (value) { "Light" -> Appearance.LIGHT; "Dark" -> Appearance.DARK; else -> Appearance.SYSTEM }) }
+        PreferenceMenu("Text size", if (preferences.largeText) "Larger" else "Standard", listOf("Standard", "Larger"), "pref-text-size") { model.setLargeText(it == "Larger") }
+        SectionLabel("Location")
+        ChoiceRow(model.position?.label ?: "Choose a location", model.position?.let(::sourceLabel) ?: "Example, device, or manual", Modifier.testTag("manage-location")) { model.openLocation() }
+        Text("Location history is not saved.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ChoiceRow("Clock settings", "${preferences.clocks.count} selected", onClick = model::openClocks)
+        TextButton(onClick = { resetDialog = true }) { Text("Restore default preferences", color = MaterialTheme.colorScheme.error) }
+    }
+    if (resetDialog) AlertDialog(
+        onDismissRequest = { resetDialog = false }, title = { Text("Restore defaults?") },
+        text = { Text("Reset clock and display choices? Your current location will stay selected.") },
+        confirmButton = { TextButton(onClick = { model.restoreDefaults(); resetDialog = false }) { Text("Restore defaults") } },
+        dismissButton = { TextButton(onClick = { resetDialog = false }) { Text("Keep my preferences") } },
+    )
+}
+
+@Composable
+private fun PreferenceMenu(label: String, selected: String, options: List<String>, tag: String, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.testTag(tag)) { Text("$selected ▾") }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { expanded = false; onSelect(option) }) }
+            }
+        }
+    }
+}
+
+private fun sourceLabel(position: Position): String = when {
+    position.isStale() -> "Stale device fix"
+    position.mode == LocationMode.EXAMPLE -> "Example location"
+    position.mode == LocationMode.MANUAL -> "Manual location"
+    position.cached -> "Last known location"
+    else -> "Device location"
+}
+private fun coordinatesText(position: Position): String = String.format(Locale.US, "%.5f, %.5f", position.coordinates.latitude, position.coordinates.longitude)
+private fun fixText(position: Position, loading: Boolean): String =
+    "${if (position.isStale()) "Stale" else if (position.cached) "Last known" else "Updated"} · ${position.ageSeconds()}s ago" +
+        (position.accuracyMeters?.let { " · ±${it.toInt()} m" } ?: "") + if (loading) " · refreshing" else ""
+private fun zoneAlias(id: String): String = when (id) {
+    "Asia/Shanghai" -> "beijing china"
+    "America/New_York" -> "chapel hill north carolina eastern"
+    "Asia/Kolkata", "Asia/Calcutta" -> "india mumbai delhi"
+    "Asia/Kathmandu", "Asia/Katmandu" -> "nepal kathmandu"
+    else -> ""
+}

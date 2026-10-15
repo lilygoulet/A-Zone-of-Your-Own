@@ -1,0 +1,64 @@
+name: Android
+
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+  push:
+    branches: [main, 'android/**']
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install compile SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Test, lint, and build
+        run: ./gradlew :core:test :app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Allow runner access to KVM
+        run: sudo chown "$USER" /dev/kvm
+      - name: Run native UI workflows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: android
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            adb pull /sdcard/Android/data/com.zoneofyourown.solar/files/screenshots app/build/reports/screenshots
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: solar-time-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload reports and UI-test APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            android/core/build/reports/tests/
+            android/app/build/reports/
+            android/app/build/outputs/apk/androidTest/
+          if-no-files-found: ignore

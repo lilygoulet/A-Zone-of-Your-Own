@@ -1,0 +1,94 @@
+package com.zoneofyourown.solar
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.datastore.preferences.core.edit
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.zoneofyourown.solar.data.clockDataStore
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.io.FileOutputStream
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class WorkflowTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private lateinit var scenario: ActivityScenario<MainActivity>
+
+    @Before fun launchFreshApp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        runBlocking { context.clockDataStore.edit { it.clear() } }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitForIdle()
+    }
+    @After fun close() { scenario.close() }
+
+    @Test fun exampleClocksAndPreferencesSurviveActivityRelaunch() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
+        capture("01-solar-time")
+        compose.onNodeWithContentDescription("Clock settings").performClick()
+        compose.onNodeWithTag("clock-local").performClick()
+        compose.onNodeWithTag("clock-utc").performClick()
+        compose.onNodeWithTag("clock-home").performScrollTo().performClick()
+        compose.onNodeWithTag("zone-search").performScrollTo().performTextInput("Shanghai")
+        compose.onNodeWithTag("zone-Asia/Shanghai").performScrollTo().performClick()
+        capture("02-clock-settings")
+        compose.onNodeWithTag("save-clocks").performClick()
+        compose.onNodeWithText("Home · Shanghai").assertExists()
+        capture("03-comparison-clocks")
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("pref-seconds").performClick()
+        compose.waitUntil(5_000) {
+            compose.onNodeWithTag("pref-seconds").fetchSemanticsNode().config[SemanticsProperties.ToggleableState] == ToggleableState.Off
+        }
+        capture("04-preferences")
+        compose.waitForIdle()
+        scenario.close()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitForIdle()
+        compose.onNodeWithText("Home · Shanghai").assertExists()
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("pref-seconds").assertIsOff()
+    }
+
+    @Test fun cancelDoesNotApplyClockDraft() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithContentDescription("Clock settings").performClick()
+        compose.onNodeWithTag("clock-utc").performClick()
+        compose.onNodeWithText("Cancel", substring = false).performClick()
+        compose.onNodeWithText("UTC", substring = false).assertDoesNotExist()
+    }
+
+    @Test fun manualCoordinatesRejectInvalidInputAndAcceptZero() {
+        compose.onNodeWithText("Enter coordinates", substring = false).performClick()
+        compose.onNodeWithTag("manual-latitude").performTextInput("95")
+        compose.onNodeWithTag("manual-longitude").performTextInput("0")
+        compose.onNodeWithText("Use these coordinates").performScrollTo().performClick()
+        compose.onNodeWithTag("manual-error").assertExists()
+        compose.onNodeWithTag("manual-latitude").performScrollTo().performTextReplacement("0")
+        compose.onNodeWithText("Use these coordinates").performScrollTo().performClick()
+        compose.onNodeWithTag("coordinates").assertTextEquals("0.00000, 0.00000")
+        compose.onNodeWithText("Manual location").assertExists()
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
+        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        FileOutputStream(File(directory, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+}

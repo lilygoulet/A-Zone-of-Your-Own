@@ -1,0 +1,27 @@
+# Validation
+
+## Automated checks
+
+The GitHub **Android** workflow runs the core unit tests, builds the debug APK, runs Android lint, and executes the UI tests on an API 35 emulator. Reports, screenshots, and the APK are attached to the workflow run. Check the run result; the presence of a workflow file alone is not a passing result.
+
+The Compose UI tests can be executed with `./gradlew :app:connectedDebugAndroidTest` on a running emulator or connected test phone.
+
+## Physical-device checks
+
+The repository does not yet contain measured results from the client’s Moto G phone. Before calling the native app ready for handoff, record the phone model, Android version, app commit, and the result of each check below.
+
+| Check | Expected result | Phone result |
+|---|---|---|
+| Precise permission | Solar time uses the accepted device coordinates | Not recorded |
+| Approximate permission | App works; reported accuracy remains visible | Not recorded |
+| Permission denied/revoked | Recovery screen; no fake/current location label | Not recorded |
+| Location disabled | Useful message and Location settings action | Not recorded |
+| Old cached fix | Last-known/stale label and fix age | Not recorded |
+| Background/resume | Requests stop in background and resume in foreground | Not recorded |
+| Airplane mode, manual/example | Clocks keep updating from device time | Not recorded |
+| Move to new longitude | Coordinates and solar calculation update together | Not recorded |
+| Reopen app | Clock/display choices restored; no stored device coordinates | Not recorded |
+| 130% font / landscape | Required time, labels, and controls remain readable | Not recorded |
+| Device time/zone change | Clocks reflect the new values on refresh | Not recorded |
+
+Calculation tolerance, device-clock error, and location uncertainty are separate. The NOAA approximation is not a certified time source.

@@ -1,0 +1,41 @@
+package com.zoneofyourown.solar.ui
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.zoneofyourown.solar.core.Appearance
+import com.zoneofyourown.solar.core.ClockPreferences
+
+private val LightColors = lightColorScheme(
+    primary = Color(0xFF287293), onPrimary = Color.White,
+    background = Color(0xFFFAFBF7), surface = Color(0xFFFAFBF7),
+    surfaceVariant = Color(0xFFEDF3EF), onSurfaceVariant = Color(0xFF586D76),
+    outlineVariant = Color(0xFFDCE3DF), secondary = Color(0xFF94703D),
+)
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFFA7D1E1), onPrimary = Color(0xFF123445),
+    background = Color(0xFF14242E), surface = Color(0xFF14242E),
+    surfaceVariant = Color(0xFF223943), onSurfaceVariant = Color(0xFFB4C6C9),
+    outlineVariant = Color(0xFF3B5059), secondary = Color(0xFFE9C28A),
+)
+
+@Composable
+fun SolarTheme(preferences: ClockPreferences, onDark: (Boolean) -> Unit, content: @Composable () -> Unit) {
+    val dark = when (preferences.appearance) {
+        Appearance.SYSTEM -> isSystemInDarkTheme()
+        Appearance.LIGHT -> false
+        Appearance.DARK -> true
+    }
+    SideEffect { onDark(dark) }
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * if (preferences.largeText) 1.15f else 1f)) {
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
+    }
+}

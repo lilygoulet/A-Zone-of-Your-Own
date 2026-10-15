@@ -1,0 +1,142 @@
+# Android app
+
+Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock choices and display preferences are saved with DataStore. Device location uses Google’s Fused Location Provider.
+
+## What works
+
+- Live local solar time in 24-hour format, with the coordinates used in the calculation.
+- Device location, the Chapel Hill example, and manual coordinates with input validation.
+- Approximate or precise location permission, retry, cancellation, and links to system settings.
+- Current, cached, and stale location labels. Active requests stop when the app goes into the background.
+- Local time, UTC, a searchable home time zone, and mean solar time.
+- Clock settings with Save/Cancel; separate Preferences for seconds, appearance, and text size.
+- Approximate next solar noon and an explanation of the seasonal correction.
+
+Android 8.0 (API 26) or newer is required. Google Play services is needed for device location; example and manual coordinates work without it. No account, backend, API key, or paid service is needed.
+
+## Get the code
+
+Until this pull request is merged, use the `android/native-app` branch:
+
+```sh
+git clone https://github.com/lilygoulet/A-Zone-of-Your-Own.git
+cd A-Zone-of-Your-Own
+git switch android/native-app
+```
+
+If you already cloned the repository, run `git fetch origin`, then `git switch android/native-app`.
+
+## Open in Android Studio
+
+1. Install Android Studio from [developer.android.com/studio](https://developer.android.com/studio).
+2. Open Android Studio and choose **Open**. Select the repository’s **android** folder, which contains `settings.gradle.kts`.
+3. Open **Settings → Build, Execution, Deployment → Build Tools → Gradle**. Set **Gradle JDK** to **17**. If it is missing, use **Download JDK** and choose Temurin 17.
+4. Open **Tools → SDK Manager**. Under **SDK Platforms**, install **Android 16 / API 36**. Under **SDK Tools**, install **Android SDK Platform-Tools** and **Build-Tools 35.0.0**. Enable **Show Package Details** to select that Build-Tools version.
+5. Click **Sync Project with Gradle Files** and wait for dependencies to finish downloading. Use the versions already pinned in the project for the first build.
+6. Select the **app** run configuration.
+
+The first sync requires internet access. Android Studio creates `local.properties` with your SDK path; that file is ignored by Git.
+
+## Run on an emulator
+
+1. Open **Tools → Device Manager → Create Virtual Device**.
+2. Choose a phone and install a **Google APIs** system image for API 35 or 36. Use an image that matches your computer’s architecture.
+3. Start the emulator, select it in Android Studio, and click **Run**.
+4. In the app, choose **Try Chapel Hill example** for a repeatable demo.
+5. To test device location, open the emulator’s **Extended Controls → Location**, enter a point, and send it. Then choose **Use device location** in the app and grant access. Emulator location is simulated.
+
+## Run on the team’s phone
+
+1. On the phone, open **Settings → About phone** and tap **Build number** seven times.
+2. Open **Developer options** and enable **USB debugging**.
+3. Connect the phone with a data-capable USB cable. Accept the USB debugging prompt on the phone.
+4. Select the phone in Android Studio and click **Run**.
+5. For live location, turn on the phone’s Location setting and allow location access when the app asks. Approximate access is supported.
+
+If the phone does not appear, check the cable, the USB debugging prompt, and `adb devices` in Android Studio’s Terminal.
+
+## Build from a terminal
+
+Use JDK 17 and an installed Android SDK. Run these commands from the **android** folder:
+
+```sh
+./gradlew :core:test :app:assembleDebug :app:lintDebug
+```
+
+On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+The installable debug APK is written to:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+To install it on a connected device:
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+The wrapper downloads the pinned Gradle version and checks its SHA-256 checksum. The debug APK is for development; release signing has not been configured.
+
+## Download the GitHub build
+
+1. Open the repository’s **Actions** tab.
+2. Select **Android**, then the latest successful run for this branch.
+3. Under **Artifacts**, download **solar-time-debug-apk** and unzip it.
+4. Install `app-debug.apk` using `adb install -r` or Android Studio’s device tools.
+
+The workflow also runs the native UI tests on an API 35 emulator and uploads test reports and screenshots. If it fails, open the failed step to read the error. You must be signed in to GitHub to download artifacts from this private repository.
+
+## Two demo workflows
+
+**1. Find local solar time**
+
+Choose the Chapel Hill example. Show the running solar clock, coordinates, and example label. Open the time-difference explanation and point out the longitude offset, seasonal correction, and next solar noon. Tap the location-source chip to change the source or inspect a device fix.
+
+**2. Set up clocks and preferences**
+
+Tap the gear on Today. Enable Local time, UTC, and Home time. Search for Shanghai, select it, and tap **Save clocks**. Scroll to compare the times and dates. Open the bottom **Preferences** tab and change seconds, appearance, or text size. Close and reopen the app to check that those choices remain saved.
+
+Clock settings uses a draft: Cancel and Back discard unfinished changes. Preferences saves immediately. The nonpersonal example selection is remembered. Device and manual coordinates are not persisted; device mode requests a new fix when the app returns, and manual mode asks for coordinates again after a fresh launch.
+
+## Tests
+
+The pure Kotlin `core` module contains calculation and time-zone tests:
+
+```sh
+./gradlew :core:test
+```
+
+Compose UI tests cover both workflows, preference restoration after activity relaunch, canceling a clock draft, and invalid/manual coordinates. Start an emulator or connect a test device, then run:
+
+```sh
+./gradlew :app:connectedDebugAndroidTest
+```
+
+The UI tests reset the app’s stored preferences before each test. Use an emulator or a device reserved for testing.
+
+Before the class demo, check these on the actual phone:
+
+- Allow precise location, then repeat with approximate access.
+- Deny access and recover through App settings.
+- Turn device Location off and back on.
+- Background and reopen the app; confirm location updates resume.
+- Try manual or example coordinates in airplane mode.
+- Check readable text at 130% system font size and in landscape.
+- Move or simulate a new position; confirm the displayed coordinates match the calculation.
+
+## Files
+
+- `app/`: Compose screens, ViewModel, DataStore, and device location.
+- `core/`: solar calculations and clock models without Android dependencies.
+- `gradle/wrapper/`: pinned Gradle wrapper.
+- `../.github/workflows/android.yml`: build, lint, tests, and APK upload.
+
+## Data and calculation notes
+
+Coordinates are kept in memory and are not sent to an app backend or stored as a location history. Android backups are disabled. Google Play services and the operating system may use their own positioning services.
+
+The app reads the device’s UTC instant and uses [NOAA’s approximate solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The device clock must be set correctly. Civil clocks use Android’s named time-zone rules; the local clock follows the phone’s selected zone, even when example or manual coordinates are elsewhere.
+
+The solar-hour track represents clock hours. It does not predict sunrise, sunset, or the Sun’s altitude. Lock-screen widgets, cloud sync, Moon/planet views, and Play Store release signing are not included in this version.
