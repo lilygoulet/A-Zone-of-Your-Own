@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -286,6 +287,11 @@ private fun SolarHourTrack(time: LocalDateTime) {
 
 @Composable
 private fun LocationScreen(model: SolarViewModel, requestLocation: () -> Unit, appSettings: () -> Unit, deviceSettings: () -> Unit) {
+    val focus = LocalFocusManager.current
+    fun submitCoordinates() {
+        model.selectManual()
+        if (model.manualError == null) focus.clearFocus()
+    }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -320,16 +326,17 @@ private fun LocationScreen(model: SolarViewModel, requestLocation: () -> Unit, a
             OutlinedTextField(model.manualLatitude, { model.manualLatitude = it }, label = { Text("Latitude") }, placeholder = { Text("35.91320") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth().testTag("manual-latitude"))
             OutlinedTextField(model.manualLongitude, { model.manualLongitude = it }, label = { Text("Longitude") }, placeholder = { Text("-79.05580") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { model.selectManual() }), modifier = Modifier.fillMaxWidth().testTag("manual-longitude"))
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submitCoordinates() }), modifier = Modifier.fillMaxWidth().testTag("manual-longitude"))
             Text("West and south are negative.", style = MaterialTheme.typography.bodySmall)
             model.manualError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("manual-error")) }
-            Button(onClick = model::selectManual, modifier = Modifier.fillMaxWidth()) { Text("Use these coordinates") }
+            Button(onClick = { submitCoordinates() }, modifier = Modifier.fillMaxWidth()) { Text("Use these coordinates") }
         }
     }
 }
 
 @Composable
 private fun ClockSettingsScreen(model: SolarViewModel) {
+    val focus = LocalFocusManager.current
     val draft = model.clockDraft
     val home = draft.safeHomeZone()
     val zoneIds = remember { ZoneId.getAvailableZoneIds().sorted() }
@@ -358,7 +365,10 @@ private fun ClockSettingsScreen(model: SolarViewModel) {
                 for (id in candidates) {
                     val zone = ZoneId.of(id)
                     Row(
-                        Modifier.fillMaxWidth().testTag("zone-$id").clickable { model.clockDraft = model.clockDraft.copy(homeZone = id) }.padding(vertical = 12.dp),
+                        Modifier.fillMaxWidth().testTag("zone-$id").clickable {
+                            model.clockDraft = model.clockDraft.copy(homeZone = id)
+                            focus.clearFocus()
+                        }.padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {

@@ -30,7 +30,7 @@ class WorkflowTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         runBlocking { context.clockDataStore.edit { it.clear() } }
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.waitForIdle()
+        awaitTag("choose-example")
     }
     @After fun close() { scenario.close() }
 
@@ -38,6 +38,9 @@ class WorkflowTest {
         compose.onNodeWithTag("choose-example").performClick()
         compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
         capture("01-solar-time")
+        compose.onNodeWithTag("explain-difference").performClick()
+        compose.onNodeWithText("Seasonal correction").assertExists()
+        capture("05-calculation")
         compose.onNodeWithContentDescription("Clock settings").performClick()
         compose.onNodeWithTag("clock-local").performClick()
         compose.onNodeWithTag("clock-utc").performClick()
@@ -46,21 +49,28 @@ class WorkflowTest {
         compose.onNodeWithTag("zone-Asia/Shanghai").performScrollTo().performClick()
         capture("02-clock-settings")
         compose.onNodeWithTag("save-clocks").performClick()
+        awaitTag("solar-time")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Home · Shanghai").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Home · Shanghai").assertExists()
+        compose.onNodeWithText("Home · Shanghai").performScrollTo()
         capture("03-comparison-clocks")
         compose.onNodeWithTag("nav-preferences").performClick()
         compose.onNodeWithTag("pref-seconds").performClick()
         compose.waitUntil(5_000) {
             compose.onNodeWithTag("pref-seconds").fetchSemanticsNode().config[SemanticsProperties.ToggleableState] == ToggleableState.Off
         }
+        compose.onNodeWithTag("pref-appearance").performClick()
+        compose.onNodeWithText("Dark", substring = false).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Dark ▾").fetchSemanticsNodes().isNotEmpty() }
         capture("04-preferences")
         compose.waitForIdle()
         scenario.close()
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.waitForIdle()
+        awaitTag("solar-time")
         compose.onNodeWithText("Home · Shanghai").assertExists()
         compose.onNodeWithTag("nav-preferences").performClick()
         compose.onNodeWithTag("pref-seconds").assertIsOff()
+        compose.onNodeWithText("Dark ▾").assertExists()
     }
 
     @Test fun cancelDoesNotApplyClockDraft() {
@@ -81,6 +91,11 @@ class WorkflowTest {
         compose.onNodeWithText("Use these coordinates").performScrollTo().performClick()
         compose.onNodeWithTag("coordinates").assertTextEquals("0.00000, 0.00000")
         compose.onNodeWithText("Manual location").assertExists()
+    }
+
+    private fun awaitTag(tag: String) {
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
     }
 
     private fun capture(name: String) {

@@ -35,6 +35,14 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - name: Test, lint, and build
         run: ./gradlew :core:test :app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: solar-time-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Free space for the emulator
+        run: sudo rm -rf "$ANDROID_HOME/ndk"
       - name: Allow runner access to KVM
         run: sudo chown "$USER" /dev/kvm
       - name: Run native UI workflows
@@ -43,17 +51,11 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          disk-size: 2048M
+          ram-size: 2048M
           disable-animations: true
           working-directory: android
-          script: |
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace
-            adb pull /sdcard/Android/data/com.zoneofyourown.solar/files/screenshots app/build/reports/screenshots
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: solar-time-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          script: bash scripts/run-ui-tests.sh
       - name: Upload reports and UI-test APK
         if: always()
         uses: actions/upload-artifact@v7
