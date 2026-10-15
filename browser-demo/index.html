@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f5ef">
+  <title>A Zone of Your Own · Interactive Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='13' fill='%23f0a34c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-head">
+    <a href="./" class="brand"><span class="sun-logo" aria-hidden="true">☀</span>A Zone of Your Own</a>
+    <span class="prototype">Browser demo</span>
+    <button id="present" class="text-button">Focus view</button>
+  </header>
+  <main class="workspace">
+    <aside class="guide" aria-label="Demo guide">
+      <h1>Demo guide</h1>
+      <div class="workflow-tabs" role="group" aria-label="Choose demo workflow">
+        <button id="flow1" class="flow-tab active" aria-pressed="true"><span>01</span> Find local solar time</button>
+        <button id="flow2" class="flow-tab" aria-pressed="false"><span>02</span> Set up your clocks</button>
+      </div>
+      <section id="guide1" class="guide-panel">
+        <h2>Local solar time</h2>
+        <ol>
+          <li id="step-location">Choose device, example, or manual location.</li>
+          <li id="step-clock">Read the live clock and check the location source.</li>
+          <li id="step-explain">Open “Why is the time different?” and see the next solar noon.</li>
+        </ol>
+      </section>
+      <section id="guide2" class="guide-panel" hidden>
+        <h2>Clocks and preferences</h2>
+        <ol>
+          <li id="step-settings">Open the gear: Clock settings.</li>
+          <li id="step-save">Choose clocks, search for a home zone, and save.</li>
+          <li id="step-compare">Compare times and dates on Today.</li>
+          <li id="step-preferences">Open Preferences to change the display.</li>
+          <li id="step-reopen">Reopen the demo and verify saved choices.</li>
+        </ol>
+        <button id="reopen" class="outline-button">Reopen demo ↗</button>
+        <p id="persistence" class="quiet"></p>
+      </section>
+      <div class="guide-footer"><button id="reset" class="text-button">Reset rehearsal</button></div>
+    </aside>
+    <section class="demo-stage" aria-label="Interactive solar time app">
+      <div class="device"><div class="device-camera" aria-hidden="true"></div><div class="app" id="solar-app">
+        <div class="device-top"><span id="system-time">--:--</span><span aria-hidden="true">◒ ▰</span></div>
+        <header class="app-head">
+          <button id="header-back" class="icon-button back-button" aria-label="Back to Today" hidden>‹</button>
+          <div class="head-copy"><h2 id="screen-title">Solar Time</h2></div>
+          <button id="settings-open" class="icon-button" aria-label="Clock settings" title="Clock settings" hidden>⚙</button>
+        </header>
+        <div class="app-scroll">
+          <section id="welcome" class="welcome">
+            <div class="welcome-art" aria-hidden="true"><span>☀</span><div></div></div>
+            <h3>Local solar time</h3>
+            <p>Choose a location to get started.</p>
+            <button id="sample" class="primary-button">Try Chapel Hill example <span aria-hidden="true">→</span></button>
+            <button id="locate" class="outline-button">Use my device location</button>
+            <button id="manual-start" class="text-button">Enter coordinates instead</button>
+            <p id="welcome-error" class="error" role="status"></p>
+          </section>
+          <section id="today" hidden>
+            <div class="day-row"><span id="today-date"></span><button id="source" class="source" title="View location details">Example location <span aria-hidden="true">›</span></button></div>
+            <div class="solar-card">
+              <div class="card-top"><span>Local solar time</span><span class="live" aria-label="Live clock"><i></i></span></div>
+              <div id="solar-time" class="solar-time">--:--:--</div><p id="solar-date" class="solar-date"></p>
+              <div class="day-track" aria-hidden="true"><span id="day-marker">☀</span></div><div class="day-track-labels" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+              <div class="position"><strong id="location-name"></strong><span id="coordinates"></span></div>
+            </div>
+            <p id="location-status" class="quiet location-status"></p>
+            <button id="difference" class="difference">Compare with your local clock <span aria-hidden="true">↗</span></button>
+            <div class="solar-insight"><span class="insight-icon" aria-hidden="true">☀</span><div><strong>Next solar noon</strong><span id="solar-noon"></span></div><span class="approx">approx.</span></div>
+            <div class="section-heading"><h3>Clocks</h3><button id="customize" class="text-button">Edit</button></div>
+            <div id="clocks" class="clock-grid"></div>
+            <button id="empty-clocks" class="empty-clocks"><span aria-hidden="true">＋</span><strong>Add clocks</strong><small>Local, UTC, home, or mean solar time</small></button>
+            <details id="calculation">
+              <summary>Why is the time different?</summary>
+              <div class="calculation-content">
+                <div><span>UTC now</span><strong id="calc-utc"></strong></div>
+                <div><span>Longitude × 4 min/degree</span><strong id="calc-longitude"></strong></div>
+                <div><span>Equation of time</span><strong id="calc-eot"></strong></div>
+                <p>UTC + longitude offset + equation of time = local solar time.</p>
+                <div class="season-note"><strong>Seasonal change</strong><p id="season-note"></p></div>
+                <p id="civil-explanation"></p>
+                <p>At solar noon, the Sun crosses your local meridian and the solar clock reads 12:00.</p>
+                <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF" target="_blank" rel="noopener">NOAA equations ↗</a>
+              </div>
+            </details>
+          </section>
+          <section id="location" hidden>
+            <div id="location-current" class="location-current" hidden><span class="mini-label">Current location</span><strong id="current-place"></strong><p id="current-coordinates"></p><p id="current-fix" class="quiet"></p><button id="refresh-location" class="text-button" hidden>Refresh device location</button></div>
+            <button id="location-device" class="choice-button"><span class="choice-icon" aria-hidden="true">⌖</span><span><strong>Use device location</strong><small>Requires browser permission</small></span><span aria-hidden="true">›</span></button>
+            <button id="location-sample" class="choice-button"><span class="choice-icon" aria-hidden="true">☀</span><span><strong>Chapel Hill example</strong><small>35.91320, −79.05580 · Sample coordinates</small></span><span aria-hidden="true">›</span></button>
+            <div id="location-feedback" class="location-feedback" role="status" hidden><span id="location-message"></span><button id="cancel-location" class="text-button" hidden>Cancel request</button></div>
+            <details id="manual-location"><summary>Enter coordinates manually</summary><form id="location-form" novalidate>
+              <label class="field">Place label <span class="optional">optional</span><input name="place" maxlength="45" placeholder="e.g. My observation spot" autocomplete="off"></label>
+              <div class="coordinate-fields"><label class="field">Latitude<input name="latitude" inputmode="decimal" type="number" min="-90" max="90" step="any" placeholder="35.91320" required></label><label class="field">Longitude<input name="longitude" inputmode="decimal" type="number" min="-180" max="180" step="any" placeholder="-79.05580" required></label></div>
+              <p class="quiet">Latitude −90 to 90; longitude −180 to 180. West and south are negative.</p><p id="manual-error" class="error" role="alert"></p><button type="submit" class="primary-button">Use these coordinates</button>
+            </form></details>
+          </section>
+          <section id="clock-settings" hidden>
+            <div class="settings-title-row"><span class="quiet">Shown on Today</span><span id="clock-count" class="count-badge">0 / 4</span></div>
+            <form id="clock-form">
+              <fieldset><legend class="sr-only">Comparison clocks</legend>
+                <label class="setting"><span><strong>Local time</strong><small id="local-zone"></small></span><input name="local" type="checkbox" role="switch"></label>
+                <label class="setting"><span><strong>UTC</strong><small>Coordinated Universal Time</small></span><input name="utc" type="checkbox" role="switch"></label>
+                <label class="setting"><span><strong>Home time</strong><small id="home-setting-subtitle">Select a time zone</small></span><input name="home" type="checkbox" role="switch"></label>
+                <div id="home-picker" class="home-picker" hidden>
+                  <label class="field">Home time zone<input id="zone-search" type="search" placeholder="Search city or time zone" autocomplete="off" aria-controls="zone-results"></label>
+                  <div id="selected-home" class="selected-home"><div><strong id="selected-home-name"></strong><small id="selected-home-zone"></small></div><time id="home-preview"></time></div>
+                  <div id="zone-results" class="zone-results" role="group" aria-label="Home time zone results"></div><p id="zone-empty" class="quiet" hidden>No matching time zone. Try another city.</p>
+                </div>
+                <label class="setting"><span><strong>Mean solar time</strong><small>Without seasonal correction</small></span><input name="mean" type="checkbox" role="switch"></label>
+              </fieldset>
+            </form>
+          </section>
+          <section id="preferences" hidden>
+            <div class="preferences-intro"><span id="autosave-status" role="status">Saved automatically</span></div>
+            <fieldset><legend>Display</legend>
+              <label class="setting"><span><strong>Show seconds</strong></span><input id="pref-seconds" type="checkbox" role="switch"></label>
+              <label class="field preference-select">Appearance<select id="pref-theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match device</option></select></label>
+              <label class="field preference-select">Text size<select id="pref-text-size"><option value="standard">Standard</option><option value="large">Larger</option></select></label>
+            </fieldset>
+            <div class="preference-section"><span class="mini-label">Location</span><button id="manage-location" class="choice-button"><span><strong id="preference-place">Choose a location</strong><small id="preference-source">Manage location</small></span><span aria-hidden="true">›</span></button><p class="quiet">Location history is not saved.</p></div>
+            <div class="preference-section"><button id="preferences-clocks" class="choice-button"><span><strong>Clock settings</strong><small id="preference-clock-count">Choose clocks to compare</small></span><span aria-hidden="true">›</span></button></div>
+            <button id="reset-preferences" class="text-button destructive">Restore default preferences</button>
+          </section>
+        </div>
+        <div id="clock-actions" class="page-actions" hidden><div><span id="draft-status" role="status"></span><button id="clock-cancel" type="button" class="text-button">Cancel</button></div><button form="clock-form" type="submit" class="primary-button">Save clocks</button><p id="storage-status" class="error" role="status"></p></div>
+        <nav id="app-nav" class="app-nav" aria-label="Main navigation" hidden>
+          <button id="today-nav" class="active"><span aria-hidden="true">☀</span>Today</button>
+          <button id="preferences-nav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="7" r="3" fill="var(--app-paper)" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="17" r="3" fill="var(--app-paper)" stroke="currentColor" stroke-width="1.7"/></svg>Preferences</button>
+        </nav><div class="gesture" aria-hidden="true"></div>
+        <dialog id="reset-dialog"><form method="dialog"><h3>Restore defaults?</h3><p>Reset clock and display choices? Your current location will stay selected.</p><button id="confirm-reset-preferences" class="primary-button" type="button">Restore defaults</button><button class="text-button" value="cancel">Keep my preferences</button></form></dialog>
+      </div></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
