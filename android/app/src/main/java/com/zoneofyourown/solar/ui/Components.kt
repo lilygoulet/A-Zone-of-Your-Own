@@ -19,8 +19,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
-fun SunIcon(modifier: Modifier = Modifier.size(24.dp), color: Color = MaterialTheme.colorScheme.secondary) {
-    Canvas(modifier) {
+fun SunIcon(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.secondary) {
+    Canvas(modifier.size(24.dp)) {
         val radius = size.minDimension / 5
         drawCircle(color, radius)
         repeat(8) { index ->

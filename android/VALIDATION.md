@@ -2,6 +2,14 @@
 
 ## Automated checks
 
+[Android run #8](https://github.com/lilygoulet/A-Zone-of-Your-Own/actions/runs/38703622464) passed for commit `acb7e3e` on October 15, 2026:
+
+- 12 core tests: passed, none skipped.
+- 3 Compose UI tests on Android 15 / API 35: passed, none skipped.
+- Debug APK, test APK, and Android lint: completed. Lint reported no errors; dependency-update and style warnings remain.
+
+These checks cover example/manual coordinates, the calculation explanation, clock Save/Cancel, and saved home-zone, seconds, and appearance choices after activity relaunch. They do not verify a physical GPS fix.
+
 The GitHub **Android** workflow runs the core unit tests, builds the debug APK, runs Android lint, and executes the UI tests on an API 35 emulator. Reports, screenshots, and the APK are attached to the workflow run. Check the run result; the presence of a workflow file alone is not a passing result.
 
 The Compose UI tests can be executed with `./gradlew :app:connectedDebugAndroidTest` on a running emulator or connected test phone.

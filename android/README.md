@@ -88,6 +88,15 @@ The wrapper downloads the pinned Gradle version and checks its SHA-256 checksum.
 
 The workflow also runs the native UI tests on an API 35 emulator and uploads test reports and screenshots. If it fails, open the failed step to read the error. You must be signed in to GitHub to download artifacts from this private repository.
 
+Build and test results are recorded in [VALIDATION.md](VALIDATION.md).
+
+## Common setup problems
+
+- **SDK location not found:** open the `android` folder in Android Studio and let it create `local.properties`. Do not commit that file.
+- **Java/Gradle error:** check that the Gradle JDK is 17 and use this project’s Gradle wrapper.
+- **INSTALL_FAILED_UPDATE_INCOMPATIBLE:** an earlier APK used a different debug signing key. Uninstall the old app on the test phone, then install again. Uninstalling clears its saved preferences.
+- **No device fix:** check location permission, the phone’s Location setting, and Google Play services. Example and manual coordinates remain available.
+
 ## Two demo workflows
 
 **1. Find local solar time**
