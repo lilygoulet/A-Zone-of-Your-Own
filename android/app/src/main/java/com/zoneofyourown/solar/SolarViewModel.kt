@@ -16,6 +16,7 @@ import com.zoneofyourown.solar.location.DeviceLocation
 import com.zoneofyourown.solar.location.Position
 import java.time.Instant
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -160,7 +161,8 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
                 store.saveClocks(selection)
                 screen = Screen.TODAY
                 message = "Clocks saved"
-            } catch (_: Exception) { message = "Couldn’t save clocks. Please try again." }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { message = "Couldn’t save clocks. Please try again." }
             finally { savingClocks = false }
         }
     }
@@ -180,7 +182,11 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
     fun restoreDefaults() = save { store.resetDisplayAndClocks(); message = "Defaults restored" }
     fun clearMessage() { message = null }
     private fun save(action: suspend () -> Unit) {
-        viewModelScope.launch { try { action() } catch (_: Exception) { message = "Couldn’t save preferences. Please try again." } }
+        viewModelScope.launch {
+            try { action() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { message = "Couldn’t save preferences. Please try again." }
+        }
     }
     override fun onCleared() { device.stop(); super.onCleared() }
 }

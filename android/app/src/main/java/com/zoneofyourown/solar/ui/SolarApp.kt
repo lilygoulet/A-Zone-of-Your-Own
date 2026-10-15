@@ -92,7 +92,7 @@ fun SolarApp(
                 }
             },
             bottomBar = {
-                if (model.position != null) {
+                if (model.position != null && model.screen in listOf(Screen.TODAY, Screen.PREFERENCES)) {
                     NavigationBar {
                         NavigationBarItem(
                             selected = model.screen != Screen.PREFERENCES,
