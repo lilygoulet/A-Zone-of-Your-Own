@@ -64,9 +64,9 @@ fun ExploreScreen(model: SolarViewModel) {
         OutlinedCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { model.exploreDate = date.minusYears(1) }, enabled = date.year > 1900, modifier = Modifier.testTag("previous-year")) { Text("←") }
+                    TextButton(onClick = { model.exploreDate = date.minusYears(1) }, enabled = date.year > 1900, modifier = Modifier.testTag("previous-year").semantics { contentDescription = "Previous year" }) { Text("←") }
                     Text("${date.year} · minutes", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    TextButton(onClick = { model.exploreDate = date.plusYears(1) }, enabled = date.year < 2100, modifier = Modifier.testTag("next-year")) { Text("→") }
+                    TextButton(onClick = { model.exploreDate = date.plusYears(1) }, enabled = date.year < 2100, modifier = Modifier.testTag("next-year").semantics { contentDescription = "Next year" }) { Text("→") }
                 }
                 SeasonalChart(readings.map { it.equationOfTimeMinutes }, date.dayOfYear - 1)
                 Slider(value = date.dayOfYear.toFloat(), onValueChange = { model.exploreDate = LocalDate.ofYearDay(date.year, it.roundToInt()) },

@@ -128,16 +128,16 @@ fun SolarApp(
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
-                if (!model.loaded) CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else when (model.screen) {
-                    Screen.WELCOME -> WelcomeScreen(model, requestLocation)
-                    Screen.TODAY -> model.position?.let { TodayScreen(it, model.now, model.preferences, model.locating, model.locationError, model::openClocks, { model.openLocation() }) }
-                        ?: WelcomeScreen(model, requestLocation)
-                    Screen.LOCATION -> LocationScreen(model, requestLocation, openAppSettings, openLocationSettings)
-                    Screen.CLOCKS -> ClockSettingsScreen(model)
-                    Screen.PREFERENCES -> PreferencesScreen(model)
-                    Screen.EXPLORE -> ExploreScreen(model)
-                }
+                    if (!model.loaded) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    else when (model.screen) {
+                        Screen.WELCOME -> WelcomeScreen(model, requestLocation)
+                        Screen.TODAY -> model.position?.let { TodayScreen(it, model.now, model.preferences, model.locating, model.locationError, model::openClocks, { model.openLocation() }) }
+                            ?: WelcomeScreen(model, requestLocation)
+                        Screen.LOCATION -> LocationScreen(model, requestLocation, openAppSettings, openLocationSettings)
+                        Screen.CLOCKS -> ClockSettingsScreen(model)
+                        Screen.PREFERENCES -> PreferencesScreen(model)
+                        Screen.EXPLORE -> ExploreScreen(model)
+                    }
                 }
             }
         }

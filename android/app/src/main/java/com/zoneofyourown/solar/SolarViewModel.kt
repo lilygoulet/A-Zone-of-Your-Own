@@ -190,7 +190,10 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
         if (savingClocks) return
         when (screen) {
             Screen.CLOCKS -> cancelClocks()
-            Screen.LOCATION -> { stopRequests(); screen = if (position != null) locationReturn.takeUnless { it == Screen.WELCOME } ?: Screen.TODAY else Screen.WELCOME }
+            Screen.LOCATION -> {
+                if (position == null) { stopRequests(); deviceSelected = false }
+                screen = if (position != null) locationReturn.takeUnless { it == Screen.WELCOME } ?: Screen.TODAY else Screen.WELCOME
+            }
             Screen.PREFERENCES, Screen.EXPLORE -> showToday()
             else -> Unit
         }
