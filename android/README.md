@@ -1,6 +1,6 @@
 # Android app
 
-Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock choices and display preferences are saved with DataStore. Device location uses Google’s Fused Location Provider.
+Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock choices and display preferences are saved with DataStore. Device location uses Google’s Fused Location Provider, with Android LocationManager as a fallback on phones without working Play services.
 
 ## What works
 
@@ -8,11 +8,13 @@ Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock
 - Device location, the Chapel Hill example, and manual coordinates with input validation.
 - Approximate or precise location permission, retry, cancellation, and links to system settings.
 - Current, cached, and stale location labels. Active requests stop when the app goes into the background.
-- Local time, UTC, a searchable home time zone, and mean solar time.
-- Clock settings with Save/Cancel; separate Preferences for seconds, appearance, and text size.
+- Up to four comparison clocks: local time, UTC, home time, mean solar time, or searchable world time zones. Home and world clocks use date-specific DST rules.
+- Clock settings with Save/Cancel; separate Preferences for seconds, appearance, text size, and keeping Today awake.
+- Explore: select a date, move through an annual correction chart, and compare solar noon across seasons.
+- Phone, landscape, and larger-text layouts with a bounded content width on larger screens.
 - Approximate next solar noon and an explanation of the seasonal correction.
 
-Android 8.0 (API 26) or newer is required. Google Play services is needed for device location; example and manual coordinates work without it. No account, backend, API key, or paid service is needed.
+Android 8.0 (API 26) or newer is required. On phones without Play services, device location uses the available Android network/GPS providers. A GPS-only phone may need precise permission. Example and manual coordinates work offline. No account, backend, API key, or paid service is needed.
 
 ## Get the code
 
@@ -97,7 +99,7 @@ Build and test results are recorded in [VALIDATION.md](VALIDATION.md).
 - **INSTALL_FAILED_UPDATE_INCOMPATIBLE:** an earlier APK used a different debug signing key. Uninstall the old app on the test phone, then install again. Uninstalling clears its saved preferences.
 - **No device fix:** check location permission, the phone’s Location setting, and Google Play services. Example and manual coordinates remain available.
 
-## Two demo workflows
+## Demo workflows
 
 **1. Find local solar time**
 
@@ -109,6 +111,12 @@ Tap the gear on Today. Enable Local time, UTC, and Home time. Search for Shangha
 
 Clock settings uses a draft: Cancel and Back discard unfinished changes. Preferences saves immediately. The nonpersonal example selection is remembered. Device and manual coordinates are not persisted; device mode requests a new fix when the app returns, and manual mode asks for coordinates again after a fresh launch.
 
+**3. Compare seasons**
+
+Open **Explore**. Use the date button for a calendar, drag the chart slider, or move one day at a time. The large value is apparent solar time minus mean solar time. Below it, solar noon is shown in the phone’s civil time zone. A daylight saving change can move that civil time by an hour without an hour-long jump in the seasonal correction. Return to **Today** for the live clock; exploring a date never changes the device clock or active coordinates.
+
+**World clocks:** in Clock settings, search under **World clocks**, add a city, and save. All comparison clocks share four slots. Remove or switch off a clock to free a slot. Search “Timbuktu” to find its zone, Africa/Bamako.
+
 ## Tests
 
 The pure Kotlin `core` module contains calculation and time-zone tests:
@@ -117,7 +125,7 @@ The pure Kotlin `core` module contains calculation and time-zone tests:
 ./gradlew :core:test
 ```
 
-Compose UI tests cover both workflows, preference restoration after activity relaunch, canceling a clock draft, and invalid/manual coordinates. Start an emulator or connect a test device, then run:
+Compose UI tests cover the original two workflows, seasonal date navigation, world-clock limits, preference restoration after activity relaunch, canceling a clock draft, invalid/manual coordinates, and landscape with larger text. Start an emulator or connect a test device, then run:
 
 ```sh
 ./gradlew :app:connectedDebugAndroidTest
@@ -149,3 +157,7 @@ Coordinates are kept in memory and are not sent to an app backend or stored as a
 The app reads the device’s UTC instant and uses [NOAA’s approximate solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The device clock must be set correctly. Civil clocks use Android’s named time-zone rules; the local clock follows the phone’s selected zone, even when example or manual coordinates are elsewhere.
 
 The solar-hour track represents clock hours. It does not predict sunrise, sunset, or the Sun’s altitude. Lock-screen widgets, cloud sync, Moon/planet views, and Play Store release signing are not included in this version.
+
+## Design and scope
+
+See [DESIGN.md](DESIGN.md) for screen responsibilities, state rules, and the remaining device checks. This is a native Android app, not a WebView wrapper. The debug APK is suitable for team testing. Physical-phone GPS checks and release signing are still required before a production release.

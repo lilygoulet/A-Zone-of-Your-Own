@@ -44,17 +44,17 @@ fun PreferenceIcon() {
 }
 
 @Composable
-fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean, tag: String, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Column {
         Row(
-            Modifier.fillMaxWidth().testTag(tag).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
+            Modifier.fillMaxWidth().testTag(tag).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked, onCheckedChange = null)
+            Switch(checked, onCheckedChange = null, enabled = enabled)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -72,6 +72,17 @@ fun ChoiceRow(title: String, subtitle: String, modifier: Modifier = Modifier, on
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("›", Modifier.padding(start = 12.dp), fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun SeasonIcon() {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(24.dp)) {
+        val points = listOf(.1f to .65f, .3f to .25f, .5f to .45f, .7f to .8f, .9f to .35f)
+        points.zipWithNext().forEach { (a, b) ->
+            drawLine(color, Offset(a.first * size.width, a.second * size.height), Offset(b.first * size.width, b.second * size.height), 2.dp.toPx())
         }
     }
 }

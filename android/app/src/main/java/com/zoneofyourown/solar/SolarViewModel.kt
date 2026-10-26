@@ -15,13 +15,15 @@ import com.zoneofyourown.solar.data.PreferencesStore
 import com.zoneofyourown.solar.location.DeviceLocation
 import com.zoneofyourown.solar.location.Position
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-enum class Screen { WELCOME, TODAY, LOCATION, CLOCKS, PREFERENCES }
+enum class Screen { WELCOME, TODAY, EXPLORE, LOCATION, CLOCKS, PREFERENCES }
 
 class SolarViewModel(application: Application) : AndroidViewModel(application) {
     private val store = PreferencesStore(application)
@@ -37,6 +39,8 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
     var savingClocks by mutableStateOf(false); private set
     var clockDraft by mutableStateOf(ClockSelection())
     var zoneQuery by mutableStateOf("")
+    var worldQuery by mutableStateOf("")
+    var exploreDate by mutableStateOf(LocalDate.now())
     var manualName by mutableStateOf("")
     var manualLatitude by mutableStateOf("")
     var manualLongitude by mutableStateOf("")
@@ -81,8 +85,13 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun hasLocationPermission() = device.hasPermission()
     fun openLocation(manual: Boolean = false) {
-        locationReturn = if (screen == Screen.PREFERENCES) Screen.PREFERENCES else if (position != null) Screen.TODAY else Screen.WELCOME
+        locationReturn = if (screen in listOf(Screen.PREFERENCES, Screen.EXPLORE)) screen else if (position != null) Screen.TODAY else Screen.WELCOME
         manualExpanded = manual
+        if (position?.mode == LocationMode.MANUAL) {
+            manualName = position!!.label
+            manualLatitude = position!!.coordinates.latitude.toString()
+            manualLongitude = position!!.coordinates.longitude.toString()
+        }
         manualError = null
         screen = Screen.LOCATION
     }
@@ -108,6 +117,7 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
         save { store.setLocationMode(LocationMode.MANUAL) }
     }
     fun selectDevice() {
+        manualExpanded = false
         deviceSelected = true
         if (position?.mode != LocationMode.DEVICE) position = null
         save { store.setLocationMode(LocationMode.DEVICE) }
@@ -141,21 +151,24 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
             if (previous?.mode == LocationMode.DEVICE && fix.observedElapsedNanos < previous.observedElapsedNanos) return@start
             position = fix
             if (!fix.cached && !fix.isStale()) { locating = false; locationError = null; watchdog?.cancel() }
-            if (screen == Screen.LOCATION) screen = Screen.TODAY
+            // Refreshing must not pull someone out of a form they are editing.
+            if (screen == Screen.LOCATION && !manualExpanded && previous == null) screen = Screen.TODAY
         }, onError = { error -> locating = false; locationError = error; watchdog?.cancel() })
     }
-    fun cancelLocation() { stopRequests(); locationError = null }
+    fun cancelLocation() { stopRequests(); deviceSelected = false; locationError = null }
     private fun stopRequests() { device.stop(); watchdog?.cancel(); locating = false }
     fun openClocks() {
         clocksReturn = if (screen == Screen.PREFERENCES) Screen.PREFERENCES else Screen.TODAY
         clockDraft = preferences.clocks
         zoneQuery = ""
+        worldQuery = ""
         screen = Screen.CLOCKS
     }
-    fun cancelClocks() { screen = clocksReturn }
+    fun cancelClocks() { if (!savingClocks) screen = clocksReturn }
     fun saveClocks() {
+        if (savingClocks) return
         savingClocks = true
-        val selection = clockDraft
+        val selection = clockDraft.normalized()
         viewModelScope.launch {
             try {
                 store.saveClocks(selection)
@@ -167,18 +180,25 @@ class SolarViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun showToday() { screen = if (position == null) Screen.WELCOME else Screen.TODAY }
+    fun showExplore() {
+        if (position == null) { openLocation(); return }
+        exploreDate = now.atZone(ZoneId.systemDefault()).toLocalDate()
+        screen = Screen.EXPLORE
+    }
     fun showPreferences() { screen = Screen.PREFERENCES }
     fun back() {
+        if (savingClocks) return
         when (screen) {
             Screen.CLOCKS -> cancelClocks()
             Screen.LOCATION -> { stopRequests(); screen = if (position != null) locationReturn.takeUnless { it == Screen.WELCOME } ?: Screen.TODAY else Screen.WELCOME }
-            Screen.PREFERENCES -> showToday()
+            Screen.PREFERENCES, Screen.EXPLORE -> showToday()
             else -> Unit
         }
     }
     fun setSeconds(value: Boolean) = save { store.setSeconds(value) }
     fun setAppearance(value: Appearance) = save { store.setAppearance(value) }
     fun setLargeText(value: Boolean) = save { store.setLargeText(value) }
+    fun setKeepAwake(value: Boolean) = save { store.setKeepAwake(value) }
     fun restoreDefaults() = save { store.resetDisplayAndClocks(); message = "Defaults restored" }
     fun clearMessage() { message = null }
     private fun save(action: suspend () -> Unit) {

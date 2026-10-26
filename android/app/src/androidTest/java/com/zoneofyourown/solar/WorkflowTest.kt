@@ -1,6 +1,7 @@
 package com.zoneofyourown.solar
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -91,6 +92,59 @@ class WorkflowTest {
         compose.onNodeWithText("Use these coordinates").performScrollTo().performClick()
         compose.onNodeWithTag("coordinates").assertTextEquals("0.00000, 0.00000")
         compose.onNodeWithText("Manual location").assertExists()
+    }
+
+    @Test fun exploreMovesBetweenDatesWithoutChangingLiveLocation() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithTag("nav-explore").performClick()
+        compose.onNodeWithTag("explore-correction").assertExists()
+        val initial = compose.onNodeWithTag("explore-date").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
+        compose.onNodeWithTag("next-day").performScrollTo().performClick()
+        val changed = compose.onNodeWithTag("explore-date").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
+        org.junit.Assert.assertNotEquals(initial, changed)
+        compose.onNodeWithTag("explore-noon").performScrollTo().assertIsDisplayed()
+        capture("06-seasonal-exploration")
+        compose.onNodeWithTag("nav-today").performClick()
+        compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
+    }
+
+    @Test fun worldClocksRespectCapacityAndPersistWithDisplayChoices() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithContentDescription("Clock settings").performClick()
+        compose.onNodeWithTag("world-search").performScrollTo().performTextInput("Tokyo")
+        compose.onNodeWithTag("world-Asia/Tokyo").performScrollTo().performClick()
+        compose.onNodeWithTag("clock-local").performScrollTo().performClick()
+        compose.onNodeWithTag("clock-utc").performScrollTo().performClick()
+        compose.onNodeWithTag("clock-mean").performScrollTo().performClick()
+        compose.onNodeWithTag("clock-home").assertIsNotEnabled()
+        compose.onNodeWithTag("save-clocks").performClick()
+        awaitTag("solar-time")
+        compose.onNodeWithText("Tokyo", substring = false).performScrollTo().assertIsDisplayed()
+        capture("07-world-clocks")
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("pref-awake").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onNodeWithTag("pref-awake").fetchSemanticsNode().config[SemanticsProperties.ToggleableState] == ToggleableState.On }
+        scenario.close()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        awaitTag("solar-time")
+        compose.onNodeWithText("Tokyo", substring = false).assertExists()
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("pref-awake").performScrollTo().assertIsOn()
+    }
+
+    @Test fun largeTextAndLandscapeKeepNavigationAndClockUsable() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("pref-text-size").performClick()
+        compose.onNodeWithText("Larger", substring = false).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Larger ▾").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("nav-today").performClick()
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        compose.waitUntil(5_000) { ApplicationProvider.getApplicationContext<Context>().resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE }
+        compose.onNodeWithTag("solar-time").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("nav-preferences").assertIsDisplayed()
+        capture("08-landscape-large-text")
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     }
 
     private fun awaitTag(tag: String) {

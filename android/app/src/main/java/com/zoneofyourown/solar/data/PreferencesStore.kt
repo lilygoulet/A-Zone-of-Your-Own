@@ -28,9 +28,11 @@ class PreferencesStore(context: Context) {
         val home = booleanPreferencesKey("clock_home")
         val mean = booleanPreferencesKey("clock_mean")
         val homeZone = stringPreferencesKey("home_zone")
+        val worldZones = stringPreferencesKey("world_zones")
         val seconds = booleanPreferencesKey("seconds")
         val appearance = stringPreferencesKey("appearance")
         val large = booleanPreferencesKey("large_text")
+        val awake = booleanPreferencesKey("keep_awake")
         val source = stringPreferencesKey("location_mode")
     }
 
@@ -44,10 +46,12 @@ class PreferencesStore(context: Context) {
                 home = values[Keys.home] ?: false,
                 mean = values[Keys.mean] ?: false,
                 homeZone = ClockSelection(homeZone = values[Keys.homeZone] ?: "Asia/Shanghai").safeHomeZone().id,
-            ),
+                worldZones = values[Keys.worldZones].orEmpty().split('|'),
+            ).normalized(),
             seconds = values[Keys.seconds] ?: true,
             appearance = runCatching { Appearance.valueOf(values[Keys.appearance].orEmpty()) }.getOrDefault(Appearance.SYSTEM),
             largeText = values[Keys.large] ?: false,
+            keepAwake = values[Keys.awake] ?: false,
             locationMode = runCatching { LocationMode.valueOf(values[Keys.source].orEmpty()) }.getOrDefault(LocationMode.NONE),
         )
     }
@@ -58,10 +62,12 @@ class PreferencesStore(context: Context) {
         values[Keys.home] = selection.home
         values[Keys.mean] = selection.mean
         values[Keys.homeZone] = selection.safeHomeZone().id
+        values[Keys.worldZones] = selection.normalized().worldZones.joinToString("|")
     }
     suspend fun setSeconds(value: Boolean) { store.edit { it[Keys.seconds] = value } }
     suspend fun setAppearance(value: Appearance) { store.edit { it[Keys.appearance] = value.name } }
     suspend fun setLargeText(value: Boolean) { store.edit { it[Keys.large] = value } }
+    suspend fun setKeepAwake(value: Boolean) { store.edit { it[Keys.awake] = value } }
     suspend fun setLocationMode(value: LocationMode) { store.edit { it[Keys.source] = value.name } }
     suspend fun resetDisplayAndClocks() = store.edit {
         val source = it[Keys.source]

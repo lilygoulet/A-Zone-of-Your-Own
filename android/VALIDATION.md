@@ -1,6 +1,10 @@
 # Validation
 
-## Automated checks
+## Version 0.2 — October 26, 2026
+
+Current changes add world clocks, seasonal exploration, responsive comparison cards, an awake preference, and a native location fallback. The new build and test results will be recorded here after CI finishes. The October 15 results below apply only to the previous version.
+
+## Previous automated checks
 
 [Android run #8](https://github.com/lilygoulet/A-Zone-of-Your-Own/actions/runs/38703622464) passed for commit `acb7e3e` on October 15, 2026:
 
