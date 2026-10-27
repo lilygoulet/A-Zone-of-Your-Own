@@ -5,12 +5,15 @@ Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock
 ## What works
 
 - Live local solar time in 24-hour format, with the coordinates used in the calculation.
-- Device location, the Chapel Hill example, and manual coordinates with input validation.
+- Device location, the Chapel Hill example, manual coordinates, and an offline directory of city centers.
+- Saved places with names, coordinates, optional time zones, editing, deletion, and restoration after reopening.
 - Approximate or precise location permission, retry, cancellation, and links to system settings.
 - Current, cached, and stale location labels. Active requests stop when the app goes into the background.
 - Up to four comparison clocks: local time, UTC, home time, mean solar time, or searchable world time zones. Home and world clocks use date-specific DST rules.
-- Clock settings with Save/Cancel; separate Preferences for seconds, appearance, text size, and keeping Today awake.
-- Explore: select a date, move through an annual correction chart, and compare solar noon across seasons.
+- Clock settings with Save/Cancel and display ordering. Tap a comparison clock for its full date, DST status, and next clock change.
+- Separate Preferences for seconds, appearance, text size, keeping Today awake, and clearing saved places.
+- Explore: select a date, move through an annual correction chart, and compare solar noon across seasons using phone, place, home, or UTC time.
+- In-app help covering the calculation, privacy, offline use, accuracy, and location recovery.
 - Phone, landscape, and larger-text layouts with a bounded content width on larger screens.
 - Approximate next solar noon and an explanation of the seasonal correction.
 
@@ -113,7 +116,19 @@ Clock settings uses a draft: Cancel and Back discard unfinished changes. Prefere
 
 **3. Compare seasons**
 
-Open **Explore**. Use the date button for a calendar, drag the chart slider, or move one day at a time. The large value is apparent solar time minus mean solar time. Below it, solar noon is shown in the phone’s civil time zone. A daylight saving change can move that civil time by an hour without an hour-long jump in the seasonal correction. Return to **Today** for the live clock; exploring a date never changes the device clock or active coordinates.
+Open **Explore**. Use the date button for a calendar, drag the chart slider, or move one day at a time. The large value is apparent solar time minus mean solar time. Below it, solar noon is shown in the selected civil time zone: phone, place (when known), home, or UTC. A daylight saving change can move that civil time by an hour without an hour-long jump in the seasonal correction. Return to **Today** for the live clock; exploring a date never changes the device clock or active coordinates.
+
+**4. Save and revisit a place**
+
+Open **Places** and search for a city. **Use once** opens its solar clock without storing its coordinates. **Save place** lets you name it and optionally set a civil time zone. You can also add coordinates manually or save the current location. Select **Use place** on a saved card to make it the active location; it will be restored after reopening. Edit and Delete are on the same card.
+
+**5. Arrange and inspect clocks**
+
+Open the gear, choose at least two clocks, and use the up/down controls under **Display order**. Save, then tap a clock card to inspect its full date, named zone, DST status and next clock change. Cancel discards unfinished ordering and selection changes.
+
+**6. Manage preferences and saved data**
+
+Open **Preferences**. Restore default preferences resets clocks and display options while retaining saved places. Clear saved places is a separate confirmed action. About solar time explains the time model and recovery steps.
 
 **World clocks:** in Clock settings, search under **World clocks**, add a city, and save. All comparison clocks share four slots. Remove or switch off a clock to free a slot. Search “Timbuktu” to find its zone, Africa/Bamako.
 
@@ -125,7 +140,7 @@ The pure Kotlin `core` module contains calculation and time-zone tests:
 ./gradlew :core:test
 ```
 
-Compose UI tests cover the original two workflows, seasonal date navigation, world-clock limits, preference restoration after activity relaunch, canceling a clock draft, invalid/manual coordinates, and landscape with larger text. Start an emulator or connect a test device, then run:
+Android tests cover location and clock workflows, saved-place creation/editing/deletion, clock ordering and details, seasonal navigation, world-clock limits, preference restoration, Save/Cancel, invalid inputs, and landscape with larger text. Storage tests also check malformed records, the saved-place limit, and clearing the active place. Start an emulator or connect a test device, then run:
 
 ```sh
 ./gradlew :app:connectedDebugAndroidTest
@@ -152,7 +167,7 @@ Before the class demo, check these on the actual phone:
 
 ## Data and calculation notes
 
-Coordinates are kept in memory and are not sent to an app backend or stored as a location history. Android backups are disabled. Google Play services and the operating system may use their own positioning services.
+Device fixes and one-time manual/city coordinates are kept in memory. Coordinates are stored locally only when you explicitly save a place. Saved places can be edited, deleted individually, or cleared in Preferences. No location history is automatically recorded, and there is no app backend. Android backups are disabled. Google Play services and the operating system may use their own positioning services.
 
 The app reads the device’s UTC instant and uses [NOAA’s approximate solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The device clock must be set correctly. Civil clocks use Android’s named time-zone rules; the local clock follows the phone’s selected zone, even when example or manual coordinates are elsewhere.
 

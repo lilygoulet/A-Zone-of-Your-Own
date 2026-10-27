@@ -147,14 +147,130 @@ class WorkflowTest {
         scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     }
 
+    @Test fun savedPlaceCanBeCreatedEditedRestoredAndDeleted() {
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("place-search").performTextInput("Tokyo")
+        compose.onNodeWithTag("city-save-Tokyo").performScrollTo().performClick()
+        compose.onNodeWithTag("place-name").performTextReplacement("Japan trip")
+        compose.onNodeWithTag("save-place").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("save-place").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("place-search").performTextClearance()
+        compose.onNodeWithTag("place-search").performImeAction()
+        awaitTag("use-place-Japan trip")
+        capture("09-places")
+        compose.onNodeWithTag("use-place-Japan trip").performScrollTo().performClick()
+        compose.onNodeWithTag("coordinates").assertTextEquals("35.67620, 139.65030")
+        scenario.close(); scenario = ActivityScenario.launch(MainActivity::class.java)
+        awaitTag("solar-time")
+        compose.onNodeWithText("Japan trip").assertExists()
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("edit-place-Japan trip").performScrollTo().performClick()
+        compose.onNodeWithTag("place-name").performTextReplacement("Tokyo home")
+        compose.onNodeWithTag("save-place").performClick()
+        awaitTag("use-place-Tokyo home")
+        compose.onNodeWithTag("use-place-Tokyo home").performScrollTo().performClick()
+        compose.onNodeWithText("Tokyo home").assertExists()
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("delete-place-Tokyo home").performScrollTo().performClick()
+        compose.onNodeWithTag("confirm-delete-place").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("use-place-Tokyo home").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("nav-today").performClick()
+        awaitTag("choose-example")
+    }
+
+    @Test fun invalidPlaceCannotBeSavedAndCancelDiscardsDraft() {
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("add-place").performClick()
+        compose.onNodeWithTag("place-name").performTextInput("Invalid")
+        compose.onNodeWithTag("place-latitude").performTextInput("100")
+        compose.onNodeWithTag("place-longitude").performTextInput("0")
+        compose.onNodeWithTag("save-place").performClick()
+        compose.onNodeWithTag("place-error").assertExists()
+        compose.onNodeWithText("Cancel", substring = false).performClick()
+        compose.onNodeWithTag("use-place-Invalid").assertDoesNotExist()
+    }
+
+    @Test fun clockOrderingAndDetailsWorkAfterReopen() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithContentDescription("Clock settings").performClick()
+        compose.onNodeWithTag("clock-local").performScrollTo().performClick()
+        compose.onNodeWithTag("clock-utc").performScrollTo().performClick()
+        compose.onNodeWithTag("move-up-utc").performScrollTo().performClick()
+        capture("10-clock-order")
+        compose.onNodeWithTag("save-clocks").performClick()
+        awaitTag("solar-time")
+        compose.onNodeWithTag("card-utc").performScrollTo().performClick()
+        capture("11-clock-details")
+        compose.onNodeWithText("Daylight saving time is not in effect.").assertExists()
+        compose.onNodeWithText("Done", substring = false).performClick()
+        scenario.close(); scenario = ActivityScenario.launch(MainActivity::class.java)
+        awaitTag("solar-time")
+        compose.onNodeWithContentDescription("Clock settings").performClick()
+        compose.onNodeWithTag("move-up-utc").assertIsNotEnabled()
+    }
+
+    @Test fun exploreKeepsDateAcrossTabsAndChangesComparisonZone() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithTag("nav-explore").performClick()
+        compose.onNodeWithTag("next-day").performScrollTo().performClick()
+        val selected = compose.onNodeWithTag("explore-date").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
+        compose.onNodeWithTag("explore-zone").performScrollTo().performClick()
+        compose.onNodeWithText("UTC", substring = false).performClick()
+        compose.onNodeWithTag("nav-today").performClick()
+        compose.onNodeWithTag("nav-explore").performClick()
+        compose.onNodeWithTag("explore-date").assertTextEquals(selected)
+        compose.onNodeWithText("UTC ▾").assertExists()
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("open-help").performScrollTo().performClick()
+        compose.onNodeWithText("What is saved or shared?").performScrollTo().performClick()
+        capture("12-help")
+    }
+
+    @Test fun deniedLocationRequestKeepsExistingExampleAndBackNavigation() {
+        compose.onNodeWithTag("choose-example").performClick()
+        scenario.onActivity {
+            val model = androidx.lifecycle.ViewModelProvider(it)[SolarViewModel::class.java]
+            model.openLocation()
+            model.permissionDenied()
+        }
+        compose.onNodeWithText("Location access wasn’t granted.", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
+        compose.onNodeWithTag("solar-time").assertExists()
+    }
+
+    @Test fun preferenceResetPreservesSavedPlacesAndClearRemovesThem() {
+        compose.onNodeWithTag("choose-example").performClick()
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("save-current-place").performScrollTo().performClick()
+        compose.onNodeWithTag("save-place").performClick()
+        awaitTag("use-place-Chapel Hill")
+        compose.onNodeWithTag("use-place-Chapel Hill").performScrollTo().performClick()
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithText("Restore default preferences").performScrollTo().performClick()
+        capture("13-restore-confirmation")
+        compose.onNodeWithText("Restore defaults", substring = false).performClick()
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("use-place-Chapel Hill").assertExists()
+        compose.onNodeWithTag("nav-preferences").performClick()
+        compose.onNodeWithTag("clear-places").performScrollTo().performClick()
+        compose.onNodeWithTag("confirm-clear-places").performClick()
+        compose.onNodeWithTag("nav-places").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("use-place-Chapel Hill").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("nav-today").performClick()
+        awaitTag("choose-example")
+    }
+
     private fun awaitTag(tag: String) {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
     }
 
     private fun capture(name: String) {
+        compose.mainClock.advanceTimeBy(350)
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.waitForIdleSync()
         val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         FileOutputStream(File(directory, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

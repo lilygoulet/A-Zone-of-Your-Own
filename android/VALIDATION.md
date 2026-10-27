@@ -1,5 +1,28 @@
 # Validation
 
+## Version 0.3 — October 27, 2026
+
+The version 0.3 debug build passed the following checks locally on an Android 15 / API 35 Google APIs ARM64 emulator:
+
+- 23 core tests: passed; no failures or skipped tests.
+- 14 Android tests (12 UI workflows and 2 storage tests): passed; no failures or skipped tests.
+- Debug APK and UI-test APK: built successfully with JDK 17 and the pinned Gradle wrapper.
+- Android lint: 0 errors, 16 warnings, 1 hint. Dependency, resource, compatibility and style warnings remain.
+- Thirteen emulator screenshots reviewed, including Today, Places, clock details, Explore, Preferences, confirmation dialogs and larger-text landscape layout.
+
+The added checks cover creating, editing, selecting, restoring and deleting saved places; invalid inputs; clock ordering and details; seasonal date retention; a simulated denied-location replacement; preference reset without losing places; clearing saved places; malformed stored records; and the 20-place storage limit. The earlier workflows remain covered.
+
+Testing found that success snackbars could cover tappable content. Those unnecessary messages were removed, and the complete test suite passed again after the fix and final theme adjustments.
+
+Commands run from `android`, with a dedicated test emulator selected through `ANDROID_SERIAL`:
+
+```sh
+./gradlew :core:test :app:assembleDebug :app:lintDebug :app:connectedDebugAndroidTest \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+```
+
+The local test results do not verify a physical GPS fix, actual permission-dialog behavior on every phone, the LocationManager fallback on a phone without Play services, or production release signing. The physical-device checklist below still applies. GitHub Actions runs separately; check its result before using an Actions artifact.
+
 ## Version 0.2 — October 26, 2026
 
 [Android run #14](https://github.com/lilygoulet/A-Zone-of-Your-Own/actions/runs/40379408733) passed for app commit `73d4163` on October 26, 2026:

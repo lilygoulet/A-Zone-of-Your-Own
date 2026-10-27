@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zoneofyourown.solar.SolarViewModel
 import com.zoneofyourown.solar.core.Seasons
+import com.zoneofyourown.solar.core.SolarCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -32,18 +33,31 @@ import kotlin.math.roundToInt
 @Composable
 fun ExploreScreen(model: SolarViewModel) {
     val position = model.position ?: return
-    val zone = ZoneId.systemDefault()
+    val zone = model.exploreZone()
     val date = model.exploreDate
     val readings = remember(date.year, position.coordinates.longitude, zone) {
         Seasons.year(date.year, position.coordinates.longitude, zone)
     }
     val selected = readings[date.dayOfYear - 1]
-    val today = model.now.atZone(zone).toLocalDate()
+    val today = SolarCalculator.calculate(model.now, position.coordinates.longitude).apparent.toLocalDate()
     val current = remember(today, position.coordinates.longitude, zone) { Seasons.onDate(today, position.coordinates.longitude, zone) }
     var calendar by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(position.label, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(position.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { model.openLocation() }) { Text("Change") }
+        }
         Text("See how the solar clock changes through the year.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        val zoneChoices = buildMap {
+            put("Phone time zone", "device")
+            if (position.zoneId != null) put("Place time zone", "place")
+            put("Home time zone", "home")
+            put("UTC", "utc")
+        }
+        PreferenceMenu("Compare with", zoneChoices.entries.find { it.value == model.exploreZoneId }?.key ?: "Phone time zone", zoneChoices.keys.toList(), "explore-zone") {
+            model.exploreZoneId = zoneChoices.getValue(it)
+        }
+        Text("${zone.id} · civil-time labels", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { calendar = true }, modifier = Modifier.weight(1f).testTag("explore-date")) {
                 Text(date.format(DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.US)))
@@ -81,7 +95,8 @@ fun ExploreScreen(model: SolarViewModel) {
         SectionLabel("Solar noon on this date")
         Text("${clockText(selected.noon, zone, false)} ${zoneAbbreviation(selected.noon, zone)}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("explore-noon"))
         Text("${dateText(selected.noon.atZone(zone).toLocalDate())} · ${city(zone)} · approximate", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Your solar clock reads 12:00 at solar noon. The civil time above uses your phone’s time zone, including its daylight saving rules.", style = MaterialTheme.typography.bodyMedium)
+        if (date != today) Text("Today’s solar noon: ${clockText(current.noon, zone, false)} ${zoneAbbreviation(current.noon, zone)}", style = MaterialTheme.typography.bodyMedium)
+        Text("Your solar clock reads 12:00 at solar noon. Civil times above use the selected comparison zone, including its daylight saving rules.", style = MaterialTheme.typography.bodyMedium)
         HorizontalDivider()
         Text("What changes?", style = MaterialTheme.typography.titleMedium)
         Text("Longitude stays fixed at ${durationText(selected.longitudeMinutes)} from UTC. Earth’s tilted axis and uneven orbital speed cause the seasonal correction to change.", style = MaterialTheme.typography.bodyMedium)

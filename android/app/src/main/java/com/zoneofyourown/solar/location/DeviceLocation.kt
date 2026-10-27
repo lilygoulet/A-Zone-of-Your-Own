@@ -32,6 +32,8 @@ data class Position(
     val observedElapsedNanos: Long = SystemClock.elapsedRealtimeNanos(),
     val accuracyMeters: Float? = null,
     val cached: Boolean = false,
+    val savedPlaceId: String? = null,
+    val zoneId: String? = null,
 ) {
     fun ageSeconds(): Long = ((SystemClock.elapsedRealtimeNanos() - observedElapsedNanos) / 1_000_000_000).coerceAtLeast(0)
     fun isStale(): Boolean = mode == LocationMode.DEVICE && ageSeconds() > 120
