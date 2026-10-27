@@ -104,7 +104,7 @@ fun SolarApp(
             },
             bottomBar = {
                 if (model.screen in listOf(Screen.WELCOME, Screen.TODAY, Screen.EXPLORE, Screen.PREFERENCES)) {
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
                         NavigationBarItem(
                             selected = model.screen in listOf(Screen.TODAY, Screen.WELCOME),
                             onClick = model::showToday,
