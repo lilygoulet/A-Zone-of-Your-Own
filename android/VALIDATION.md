@@ -2,7 +2,24 @@
 
 ## Version 0.2 — October 26, 2026
 
-Current changes add world clocks, seasonal exploration, responsive comparison cards, an awake preference, and a native location fallback. The new build and test results will be recorded here after CI finishes. The October 15 results below apply only to the previous version.
+[Android run #14](https://github.com/lilygoulet/A-Zone-of-Your-Own/actions/runs/40379408733) passed for app commit `73d4163` on October 26, 2026:
+
+- 17 core tests: passed; no failures or ignored tests.
+- 6 Compose UI tests on Android 15 / API 35: passed; no failures or skipped tests.
+- Debug APK and UI-test APK: built successfully.
+- Android lint: 0 errors, 17 warnings, 1 hint. Warnings concern newer dependencies/target SDK, backup-attribute compatibility, icon resources, and Kotlin style.
+- Emulator screenshots reviewed for the main clock, seasonal chart, comparison clocks, and larger-text landscape layout. Content is scrollable when it exceeds the screen height.
+
+The checks cover example/manual coordinates, Save/Cancel, preference and world-clock restoration, the four-clock limit, seasonal date navigation, and rotation with larger text. They do not prove a real GPS fix or the LocationManager fallback on a physical phone.
+
+Download `solar-time-debug-apk` from the linked run's Artifacts section, unzip it, and install `app-debug.apk`. The source is on `android/native-app`. Later documentation-only commits do not change the tested application code.
+
+Artifact SHA-256 values:
+
+- APK archive: `59bf83140ff8619a2d0479374df3521661df7136f503e0f3bf37839fe669c1bc`
+- Reports archive: `5f91001e57e35cce9d6693e59b5d2330f9451a3d90c1b1eecb9912f5adce9ccf`
+
+The October 15 results below apply to the previous version.
 
 ## Previous automated checks
 
