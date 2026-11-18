@@ -2,6 +2,8 @@
 
 ## Version 0.8.0 — places, home and seasonal comparisons (November 18, 2026)
 
+Publication follow-up: removed the Storybook scene caption “Illustrated sky”. APK build and lint passed again after this text-only change; calculation and interaction tests were not repeated.
+
 Environment: Android 15 / API 35 Google APIs ARM64 emulator (`Solar_Time_Website_Test`, emulator-5584), JDK 17.0.21, pinned Gradle wrapper and existing debug signing key. Tests ran only on the disposable emulator.
 
 - **37 core tests passed**, including approximate 2026 solstice instants against the USNO table (15-minute tolerance), local solstice dates, southern-hemisphere seasons, daylight/elevation comparisons and polar winter.

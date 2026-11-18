@@ -98,10 +98,10 @@ fun SunScene(day: SunDay, instant: Instant, coordinates: Coordinates, reducedMot
             SceneLabel(when { sun.elevation >= 0 -> "${sun.elevation.roundToInt()}° above horizon"; sun.aboveHorizon -> "Sun at horizon"; else -> "Sun below horizon" })
             if (onClick != null) SceneLabel("Explore day ↗")
         }
-        Row(Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(horizontal=14.dp,vertical=8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (theme == VisualTheme.STORYBOOK) "" else clockText(day.start,day.zone,false), style=MaterialTheme.typography.labelSmall,color=Color.White)
-            Text(if (theme == VisualTheme.STORYBOOK) "Illustrated sky" else "Sun path", style=MaterialTheme.typography.labelSmall,color=Color.White)
-            Text(if (theme == VisualTheme.STORYBOOK) "" else "24:00", style=MaterialTheme.typography.labelSmall,color=Color.White)
+        if (theme != VisualTheme.STORYBOOK) Row(Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(horizontal=14.dp,vertical=8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clockText(day.start,day.zone,false), style=MaterialTheme.typography.labelSmall,color=Color.White)
+            Text("Sun path", style=MaterialTheme.typography.labelSmall,color=Color.White)
+            Text("24:00", style=MaterialTheme.typography.labelSmall,color=Color.White)
         }
     }
 }
