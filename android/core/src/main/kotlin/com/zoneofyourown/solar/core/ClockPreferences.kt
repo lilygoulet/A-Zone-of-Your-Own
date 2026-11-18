@@ -3,7 +3,8 @@ package com.zoneofyourown.solar.core
 import java.time.ZoneId
 
 enum class Appearance { SYSTEM, LIGHT, DARK }
-enum class LocationMode { NONE, EXAMPLE, MANUAL, DEVICE, SAVED }
+enum class VisualTheme(val label: String) { CLASSIC("Classic"), STORYBOOK("Storybook"), PIXEL("Pixel Sky") }
+enum class LocationMode { NONE, EXAMPLE, MANUAL, DEVICE, SAVED, SEARCH }
 
 data class ClockSelection(
     val local: Boolean = false,
@@ -46,9 +47,15 @@ data class ClockPreferences(
     val clocks: ClockSelection = ClockSelection(),
     val seconds: Boolean = true,
     val appearance: Appearance = Appearance.SYSTEM,
+    val visualTheme: VisualTheme = VisualTheme.CLASSIC,
+    val reducedMotion: Boolean = false,
     val largeText: Boolean = false,
     val keepAwake: Boolean = false,
     val locationMode: LocationMode = LocationMode.NONE,
     val places: List<SavedPlace> = emptyList(),
     val activePlaceId: String? = null,
+    val defaultPlaceId: String? = null,
+    val widgetPlaceId: String? = null,
+    val lockScreenCard: Boolean = false,
+    val lockScreenPlaceName: Boolean = false,
 )

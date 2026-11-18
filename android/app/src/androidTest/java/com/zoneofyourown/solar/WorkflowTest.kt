@@ -37,11 +37,12 @@ class WorkflowTest {
 
     @Test fun exampleClocksAndPreferencesSurviveActivityRelaunch() {
         compose.onNodeWithTag("choose-example").performClick()
-        compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
+        compose.assertTodayCoordinates("35.91320, -79.05580")
         capture("01-solar-time")
-        compose.onNodeWithTag("explain-difference").performClick()
+        compose.onNodeWithTag("today-details").performScrollTo().performClick()
         compose.onNodeWithText("Seasonal correction").assertExists()
         capture("05-calculation")
+        compose.onNodeWithTag("today-details-done").performClick()
         compose.onNodeWithContentDescription("Clock settings").performClick()
         compose.onNodeWithTag("clock-local").performClick()
         compose.onNodeWithTag("clock-utc").performClick()
@@ -90,13 +91,13 @@ class WorkflowTest {
         compose.onNodeWithTag("manual-error").assertExists()
         compose.onNodeWithTag("manual-latitude").performScrollTo().performTextReplacement("0")
         compose.onNodeWithText("Use these coordinates").performScrollTo().performClick()
-        compose.onNodeWithTag("coordinates").assertTextEquals("0.00000, 0.00000")
-        compose.onNodeWithText("Manual location").assertExists()
+        compose.assertTodayCoordinates("0.00000, 0.00000", "Manual location")
     }
 
     @Test fun exploreMovesBetweenDatesWithoutChangingLiveLocation() {
         compose.onNodeWithTag("choose-example").performClick()
         compose.onNodeWithTag("nav-explore").performClick()
+        compose.onNodeWithTag("season-clock-details").performScrollTo().performClick()
         compose.onNodeWithTag("explore-correction").assertExists()
         val initial = compose.onNodeWithTag("explore-date").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
         compose.onNodeWithTag("next-day").performScrollTo().performClick()
@@ -105,7 +106,7 @@ class WorkflowTest {
         compose.onNodeWithTag("explore-noon").performScrollTo().assertIsDisplayed()
         capture("06-seasonal-exploration")
         compose.onNodeWithTag("nav-today").performClick()
-        compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
+        compose.assertTodayCoordinates("35.91320, -79.05580")
     }
 
     @Test fun worldClocksRespectCapacityAndPersistWithDisplayChoices() {
@@ -149,21 +150,23 @@ class WorkflowTest {
 
     @Test fun savedPlaceCanBeCreatedEditedRestoredAndDeleted() {
         compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("places-search-tab").performClick()
         compose.onNodeWithTag("place-search").performTextInput("Tokyo")
         compose.onNodeWithTag("city-save-Tokyo").performScrollTo().performClick()
         compose.onNodeWithTag("place-name").performTextReplacement("Japan trip")
         compose.onNodeWithTag("save-place").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("save-place").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("place-search").performTextClearance()
-        compose.onNodeWithTag("place-search").performImeAction()
+        compose.onNodeWithTag("places-saved-tab").performClick()
         awaitTag("use-place-Japan trip")
         capture("09-places")
         compose.onNodeWithTag("use-place-Japan trip").performScrollTo().performClick()
-        compose.onNodeWithTag("coordinates").assertTextEquals("35.67620, 139.65030")
+        compose.assertTodayCoordinates("35.67620, 139.65030")
         scenario.close(); scenario = ActivityScenario.launch(MainActivity::class.java)
         awaitTag("solar-time")
         compose.onNodeWithText("Japan trip").assertExists()
         compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("place-menu-Japan trip").performScrollTo().performClick()
         compose.onNodeWithTag("edit-place-Japan trip").performScrollTo().performClick()
         compose.onNodeWithTag("place-name").performTextReplacement("Tokyo home")
         compose.onNodeWithTag("save-place").performClick()
@@ -171,6 +174,7 @@ class WorkflowTest {
         compose.onNodeWithTag("use-place-Tokyo home").performScrollTo().performClick()
         compose.onNodeWithText("Tokyo home").assertExists()
         compose.onNodeWithTag("nav-places").performClick()
+        compose.onNodeWithTag("place-menu-Tokyo home").performScrollTo().performClick()
         compose.onNodeWithTag("delete-place-Tokyo home").performScrollTo().performClick()
         compose.onNodeWithTag("confirm-delete-place").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("use-place-Tokyo home").fetchSemanticsNodes().isEmpty() }
@@ -212,12 +216,14 @@ class WorkflowTest {
     @Test fun exploreKeepsDateAcrossTabsAndChangesComparisonZone() {
         compose.onNodeWithTag("choose-example").performClick()
         compose.onNodeWithTag("nav-explore").performClick()
+        compose.onNodeWithTag("season-clock-details").performScrollTo().performClick()
         compose.onNodeWithTag("next-day").performScrollTo().performClick()
         val selected = compose.onNodeWithTag("explore-date").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
         compose.onNodeWithTag("explore-zone").performScrollTo().performClick()
         compose.onNodeWithText("UTC", substring = false).performClick()
         compose.onNodeWithTag("nav-today").performClick()
         compose.onNodeWithTag("nav-explore").performClick()
+        compose.onNodeWithTag("season-clock-details").performScrollTo().performClick()
         compose.onNodeWithTag("explore-date").assertTextEquals(selected)
         compose.onNodeWithText("UTC ▾").assertExists()
         compose.onNodeWithTag("nav-preferences").performClick()
@@ -235,7 +241,7 @@ class WorkflowTest {
         }
         compose.onNodeWithText("Location access wasn’t granted.", substring = true).assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithTag("coordinates").assertTextEquals("35.91320, -79.05580")
+        compose.assertTodayCoordinates("35.91320, -79.05580")
         compose.onNodeWithTag("solar-time").assertExists()
     }
 
@@ -244,6 +250,11 @@ class WorkflowTest {
         compose.onNodeWithTag("nav-places").performClick()
         compose.onNodeWithTag("save-current-place").performScrollTo().performClick()
         compose.onNodeWithTag("save-place").performClick()
+        awaitTag("solar-time")
+        // The save confirmation overlays the bottom of Preferences until dismissed.
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Dismiss").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Dismiss").performClick()
+        compose.onNodeWithTag("nav-places").performClick()
         awaitTag("use-place-Chapel Hill")
         compose.onNodeWithTag("use-place-Chapel Hill").performScrollTo().performClick()
         compose.onNodeWithTag("nav-preferences").performClick()

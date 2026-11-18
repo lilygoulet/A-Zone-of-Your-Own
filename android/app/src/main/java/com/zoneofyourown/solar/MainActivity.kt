@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.view.WindowCompat
 import com.zoneofyourown.solar.ui.SolarApp
+import com.zoneofyourown.solar.glance.GlanceController
 
 class MainActivity : ComponentActivity() {
     private val model: SolarViewModel by viewModels()
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null && intent.action == GlanceController.OPEN_PLACE) model.openWidgetPlace()
         setContent {
             SolarApp(
                 model = model,
@@ -44,5 +46,11 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == GlanceController.OPEN_PLACE) model.openWidgetPlace()
     }
 }

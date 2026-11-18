@@ -1,11 +1,24 @@
 # Android app
 
+## Places, Today, and Explore (0.8.0)
+
+- **Places → Saved:** tap a row to switch immediately. The three-dot menu contains Edit, Delete, Set as default, and Remove default. Search has its own tab and never filters saved rows.
+- **Places → Search:** search online or use the offline city directory. Use once makes a temporary selection. Save & set default opens a review form with the detected coordinates and time zone; leave Set as default place checked to reopen there on the next app launch. You can also save a temporary search from Today or its Details sheet.
+- **Today:** all three themes use the same place switcher, clock settings, solar/local clocks, Sun scene, horizon times, Details, and Explore day controls. Coordinates, source status and the calculation live in Details. Storybook retains its illustrated landscape; daily preview uses the same screen as the other themes, including sunrise/noon/sunset/night jumps.
+- **Explore:** Today, Summer solstice and Winter solstice compare daylight duration and peak Sun height. Seasons follow the selected place’s hemisphere (near the equator, the buttons use June/December names). Estimates use the place’s local calendar and zone. The expandable clock-correction section retains the annual graph and comparison-zone selector. Changing that selector affects civil clock labels, not the place’s daylight calculation.
+
+A default place is independent of the current location and widget location. Choosing another place, an example, GPS, or a temporary result does not replace it. On a cold launch, the default takes priority; without one, the existing last-saved-place/example/device restoration applies. Removing a default leaves its saved row; deleting the row or clearing saved places also clears the default. Restoring display preferences preserves it. Names, coordinates and IANA zones stay in the existing on-device DataStore.
+
+Solstice dates are estimated by finding 90°/270° apparent solar-longitude crossings with the [NOAA solar-calculator equations](https://gml.noaa.gov/grad/solcalc/main.js), then converting to the place’s zone. They are intended for seasonal previews, not precise ephemerides. Regression checks compare the 2026 instants to the [USNO Universal Time table](https://aa.usno.navy.mil/calculated/seasons?dst=false&year=2026&tz=0). Sun heights and horizon events retain the existing approximate NOAA model; terrain and weather are not modeled.
+
+
 Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock choices and display preferences are saved with DataStore. Device location uses Google’s Fused Location Provider, with Android LocationManager as a fallback on phones without working Play services.
 
 ## What works
 
 - Live local solar time in 24-hour format, with the coordinates used in the calculation.
 - Device location, the Chapel Hill example, manual coordinates, and an offline directory of city centers.
+- Online place search for cities, addresses and landmarks through Photon / OpenStreetMap. Select a result to use its coordinates, or save it for offline use.
 - Saved places with names, coordinates, optional time zones, editing, deletion, and restoration after reopening.
 - Approximate or precise location permission, retry, cancellation, and links to system settings.
 - Current, cached, and stale location labels. Active requests stop when the app goes into the background.
@@ -15,9 +28,50 @@ Native Kotlin app for **A Zone of Your Own**. The UI uses Jetpack Compose. Clock
 - Explore: select a date, move through an annual correction chart, and compare solar noon across seasons using phone, place, home, or UTC time.
 - In-app help covering the calculation, privacy, offline use, accuracy, and location recovery.
 - Phone, landscape, and larger-text layouts with a bounded content width on larger screens.
-- Approximate next solar noon and an explanation of the seasonal correction.
+- A live Sun scene with estimated elevation, sunrise, solar noon, sunset, and daylight duration.
+- Daily preview: scrub time, jump to horizon events, choose a date, and return to Now without changing the live clock.
+- Classic, Storybook, and Pixel Sky themes, independent light/dark appearance, and reduced motion. Pixel Sky includes pixel clocks, stepped panels and grid-drawn Sun scenery.
+- Quick place switching from the location name on Today.
+- Storybook landscape with changing light inside the shared Sun scene; comparison clocks remain below the common Today controls.
 
 Android 8.0 (API 26) or newer is required. On phones without Play services, device location uses the available Android network/GPS providers. A GPS-only phone may need precise permission. Example and manual coordinates work offline. No account, backend, API key, or paid service is needed.
+
+## Home comparison, widget and lock screen (0.7.0)
+
+Today shows apparent solar time and the selected place’s civil time together. The difference uses that place’s named zone, including the rules for the displayed date. Daily preview compares both clocks at the preview instant. If the zone is unknown, the fallback explicitly says Phone time. The optional comparison clock previously labeled Local time is now Phone time; its behavior and saved setting are unchanged.
+
+1. Open **Preferences → Widget & lock screen**.
+2. Choose a saved place, or tap **Save [current place] for widgets**. This explicitly saves its fixed coordinates. Choosing another place in Today does not change the widget’s place.
+3. Tap **Add home screen widget**, then confirm in the system prompt. If the launcher does not support pin requests, long-press the home screen and choose **Widgets → Solar Time**. All widget instances use the same selected place. New widgets start at 4 × 2 cells. Wide cards show solar and local clocks side by side with dated sunrise/sunset; narrow cards stack the clocks and omit the events. The card follows the app’s Classic, Storybook or Pixel Sky theme and its light/dark appearance. Long-press to resize; an existing widget keeps its launcher allocation after an app update.
+4. To use a notification on the lock screen, enable **Clock card**. Android 13+ requests notification permission. Android settings must also allow lock-screen and silent notifications. **Show place name** is off by default. The time itself is intentionally public when the card is enabled; coordinates are never shown.
+5. Tap the widget or card to open the chosen place in Today. Normal unlocking is required when the phone is secured. Tap **Hide**, dismiss the card, or turn it off in Preferences to remove it.
+6. Editing the saved place updates the outside-app display. Deleting it, or clearing saved places, clears widget content and disables the notification. Restore default display preferences preserves widget configuration.
+
+The project specifications identify the client phone as **Moto G 2022**, but its exact Android version is not recorded. Home-screen widgets and the notification route are the compatibility targets. Direct lock-screen widget placement is only available if the installed Android/OEM lock-screen host supports it; the app cannot add itself there or guarantee a recommendation. No system lock-screen widget picker is present on the current API 35 phone emulator.
+
+Outside-app solar time uses Android `TextClock` with a solar UTC offset rounded to the nearest minute. Rounding is within 30 seconds at refresh time; the equation of time continues to change, and Android may delay correction refresh while idle. The display is labeled approximate and omits seconds. Civil time uses the saved named zone directly. Hosts tick these clocks while the app is closed; correction and dated sunrise/sunset text refresh on widget updates, time changes, app/configuration changes, and a non-waking inexact interval. Refresh is requested about every 30 minutes, not guaranteed. Tap ↻ or open the app for a fresh calculation. No background GPS, foreground service, exact alarm permission, or internet request is used.
+
+- [Android lock-screen widget availability](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html)
+- [Widget update limits](https://developer.android.com/develop/ui/views/appwidgets/advanced)
+- [Notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission)
+
+## Search for a place (0.6.1)
+
+1. Open **Places → Search**, type a city, address or landmark, then tap **Search online** or the keyboard's Search key. Adding a city or country helps distinguish similar names. Chinese place names are supported where the map contains them.
+2. Check the result's region and coordinates. Tap **Use once**. The app finds its local time zone, then opens its solar clock.
+3. To keep it, choose **Save & set default**, review the name and automatically filled time zone, then save. It becomes the current place and opens after a cold start. Uncheck **Set as default place** if you only want to save it. Selecting the same map result again edits its existing saved record.
+4. New searches need internet access. Saved places, the bundled city directory and manual coordinates work offline. Up to 20 places can be saved.
+
+After you select a Photon result, TimeAPI resolves its coordinates to a named time zone such as `Europe/Paris`. Today, sunrise/sunset and daily previews use that zone and the date-specific daylight saving rules from Android. The app does not reuse today's UTC offset for other dates. If lookup fails, **Try again** retries; **Cancel** keeps the current place. Saving keeps coordinates and zone together for offline reuse. The save dialog allows a manual zone override if needed. Manually entered coordinates and older saved places without a zone still use the labeled phone zone until a zone is supplied. Device fixes are not sent for automatic zone lookup.
+
+Search runs only on submission, with an in-memory cache of 20 queries, serialized requests and a minimum one-second request interval. Editing the query cancels the previous search and clears old matches. Timeouts, empty results and service errors keep the existing selected location available.
+
+Search sends the typed text to `https://photon.komoot.io/api/`. Selecting an online result sends only its coordinates to `https://timeapi.io/api/v1/timezone/coordinate`. Both services receive the connection's IP address. Device fixes and the saved-place list are not sent. Lookup requests have 8-second connection/read timeouts; successful zones are cached for up to 40 coordinate pairs in memory and stored with explicitly saved places. Query/result/lookup cache data is cleared with the app process. Saved zones are reused without an additional lookup. Service coverage and availability are not guaranteed; retry or use a saved/bundled place if either service is unavailable. The public server is suitable for modest project use and may throttle requests or become unavailable. Map coverage and address matching vary. For wider deployment, configure an appropriately provisioned Photon instance or another geocoder.
+
+- [TimeAPI documentation](https://timeapi.io/swagger/index.html)
+- [Photon API](https://github.com/komoot/photon/blob/master/docs/api-v1.md)
+- [Public server terms](https://photon.komoot.io/)
+- [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
 
 ## Get the code
 
@@ -106,11 +160,30 @@ Build and test results are recorded in [VALIDATION.md](VALIDATION.md).
 
 **1. Find local solar time**
 
-Choose the Chapel Hill example. Show the running solar clock, coordinates, and example label. Open the time-difference explanation and point out the longitude offset, seasonal correction, and next solar noon. Tap the location-source chip to change the source or inspect a device fix.
+Choose the Chapel Hill example. Show the running solar clock, coordinates, and example label. Open the time-difference explanation and point out the longitude offset, seasonal correction, and today’s Sun path. Tap the location-source chip to change the source or inspect a device fix.
+
+**Sun scene and daily preview (version 0.4)**
+
+Tap the sky on Today. Drag the time slider, or tap Sunrise, Noon, or Sunset. Use the arrows or calendar to choose another date. The badge changes from Live to Preview. Tap **Now** to follow the current time again; Back returns to Today. Preview time never changes the phone clock or comparison clocks. In landscape, the sky stays beside the time controls.
+
+Horizon times use the saved place’s time zone, or the phone’s zone when none is known. The zone is labeled. A polar day/night may have no sunrise or sunset, so those shortcuts are disabled. A DST day can contain 23 or 25 hours; the slider follows elapsed time and shows the offset alongside the civil clock.
+
+**Themes and quick switching (version 0.4)**
+
+In Preferences, tap a theme thumbnail: Classic, Storybook, or Pixel Sky. Appearance (device/light/dark) is separate. Reduce motion makes sky transitions immediate. These choices survive reopening. Tap the place name on Today to select a saved place, return to the Chapel Hill example, request device location, or open Places. Dismissing the sheet changes nothing.
+
+**Storybook theme (current layout)**
+
+Choose **Preferences → Storybook**, then return to Today. The illustrated sky, hills and cabin change with the calculated solar conditions inside the Sun scene. The place switcher, clock, horizon times, Details and Explore day controls remain in the same positions as Classic and Pixel Sky.
+
+Tap **Explore day** or the Sun scene to open the shared preview. Use the slider, Sunrise/Noon/Sunset/Night shortcuts or a date. **Now** resumes live time; Back returns to Today. Rotation keeps the preview selection. All scenery is illustrative.
+
+
+**Your clocks** opens the existing comparison clocks, which always remain live. Tap a card for its details; use the gear to change clocks. **About the Sun** shows the displayed sky’s elevation, direction, horizon times and daylight. The time-difference link explains the displayed instant against the phone zone. Place/source and coordinates remain visible. Landscape uses two scrolling columns; larger text and short screens can scroll. Reduce motion removes the scene transitions, and there is no continuous animation loop.
 
 **2. Set up clocks and preferences**
 
-Tap the gear on Today. Enable Local time, UTC, and Home time. Search for Shanghai, select it, and tap **Save clocks**. Scroll to compare the times and dates. Open the bottom **Preferences** tab and change seconds, appearance, or text size. Close and reopen the app to check that those choices remain saved.
+Tap the gear on Today. Enable Phone time, UTC, and Home time. Search for Shanghai, select it, and tap **Save clocks**. Scroll to compare the times and dates. Open the bottom **Preferences** tab and change seconds, appearance, or text size. Close and reopen the app to check that those choices remain saved.
 
 Clock settings uses a draft: Cancel and Back discard unfinished changes. Preferences saves immediately. The nonpersonal example selection is remembered. Device and manual coordinates are not persisted; device mode requests a new fix when the app returns, and manual mode asks for coordinates again after a fresh launch.
 
@@ -140,7 +213,7 @@ The pure Kotlin `core` module contains calculation and time-zone tests:
 ./gradlew :core:test
 ```
 
-Android tests cover location and clock workflows, saved-place creation/editing/deletion, clock ordering and details, seasonal navigation, world-clock limits, preference restoration, Save/Cancel, invalid inputs, and landscape with larger text. Storage tests also check malformed records, the saved-place limit, and clearing the active place. Start an emulator or connect a test device, then run:
+Android tests cover location and clock workflows, saved-place creation/editing/deletion, clock ordering and details, seasonal navigation, world-clock limits, preference restoration, Save/Cancel, invalid inputs, and landscape with larger text. They also cover daily time scrubbing, date changes, Now, theme persistence and quick place switching. Storybook tests cover the shared preview, rotation, clock details, place switching and disabled horizon shortcuts for polar winter. Experience tests cover separate Saved/Search views, default-place restoration, three-theme home controls and seasonal comparisons in both hemispheres. Storage tests check malformed records, the saved-place limit, clearing the active place, and migration from preferences without theme keys. Start an emulator or connect a test device, then run:
 
 ```sh
 ./gradlew :app:connectedDebugAndroidTest
@@ -171,7 +244,7 @@ Device fixes and one-time manual/city coordinates are kept in memory. Coordinate
 
 The app reads the device’s UTC instant and uses [NOAA’s approximate solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The device clock must be set correctly. Civil clocks use Android’s named time-zone rules; the local clock follows the phone’s selected zone, even when example or manual coordinates are elsewhere.
 
-The solar-hour track represents clock hours. It does not predict sunrise, sunset, or the Sun’s altitude. Lock-screen widgets, cloud sync, Moon/planet views, and Play Store release signing are not included in this version.
+The Sun scene plots estimated geometric elevation through a civil day. Sunrise/sunset use a solar-center elevation of −0.833° for standard refraction and disk size. The landscape is decorative; the view is not a compass, weather report, or terrain model. All calculations run locally. The core tests include an independent NREL reference position with a 0.6° tolerance for the simpler NOAA model, plus horizon, polar, hemisphere, date-line and DST cases. This is not a global accuracy certification. Lock-screen widgets, cloud sync, Moon/planet views, and Play Store release signing are not included in this version.
 
 ## Design and scope
 

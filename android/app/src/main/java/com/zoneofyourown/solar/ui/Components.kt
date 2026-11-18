@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import com.zoneofyourown.solar.core.VisualTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -20,7 +22,16 @@ import kotlin.math.sin
 
 @Composable
 fun SunIcon(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.secondary) {
+    val pixel = LocalVisualTheme.current == VisualTheme.PIXEL
     Canvas(modifier.size(24.dp)) {
+        if (pixel) {
+            val cell = kotlin.math.floor(size.minDimension / 11).coerceAtLeast(1f)
+            val pattern = listOf(".....1.....", ".....1.....", "..1.....1..", "....111....", "...11111...", "11.11111.11", "...11111...", "....111....", "..1.....1..", ".....1.....", ".....1.....")
+            val left = kotlin.math.floor((size.width - 11*cell)/2)
+            val top = kotlin.math.floor((size.height - 11*cell)/2)
+            pattern.forEachIndexed { y, row -> row.forEachIndexed { x, bit -> if (bit == '1') drawRect(color, Offset(left+x*cell, top+y*cell), Size(cell,cell)) } }
+            return@Canvas
+        }
         val radius = size.minDimension / 5
         drawCircle(color, radius)
         repeat(8) { index ->

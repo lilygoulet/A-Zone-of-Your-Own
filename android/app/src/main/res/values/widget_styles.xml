@@ -1,0 +1,5 @@
+<resources>
+    <style name="SolarWidgetClassic"><item name="android:fontFamily">sans-serif</item></style>
+    <style name="SolarWidgetStorybook"><item name="android:fontFamily">serif</item></style>
+    <style name="SolarWidgetPixel"><item name="android:fontFamily">monospace</item></style>
+</resources>
