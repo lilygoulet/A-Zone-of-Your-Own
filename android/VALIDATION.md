@@ -1,5 +1,22 @@
 # Validation
 
+## Version 0.8.1 — Storybook Sun visibility (November 24, 2026)
+
+This patch changes the Storybook Sun's size, glow and vertical placement, removes the upper sky overlay, and updates the app version to 0.8.1 (version code 13). It does not change calculations or persistence.
+
+Publication checks used JDK 17.0.21 and the pinned Gradle wrapper and Android SDK:
+
+```sh
+./gradlew --offline :core:test :app:assembleDebug :app:lintDebug
+```
+
+- The command completed successfully. Gradle reused up-to-date unit-test, APK and lint outputs; this was not a fresh execution of every test.
+- The core report contains **37 passing tests**, with no failures, errors or skips. Lint reports **0 errors, 6 warnings and 1 hint**.
+- The generated APK metadata identifies version **0.8.1**, version code **13**.
+- Android instrumentation tests were not rerun for this visual patch; the 0.8.0 results below remain the most recent full workflow coverage.
+
+The local build log is `android-runtime/logs/github-upload-2026-11-24.log` outside the repository. GitHub Actions results are separate from these local checks.
+
 ## Version 0.8.0 — places, home and seasonal comparisons (November 18, 2026)
 
 Publication follow-up: removed the Storybook scene caption “Illustrated sky”. APK build and lint passed again after this text-only change; calculation and interaction tests were not repeated.

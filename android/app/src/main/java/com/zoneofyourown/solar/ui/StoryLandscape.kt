@@ -13,8 +13,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
 import com.zoneofyourown.solar.core.Coordinates
 import com.zoneofyourown.solar.core.SolarCalculator
 import com.zoneofyourown.solar.core.SunCalculator
@@ -44,12 +46,15 @@ internal fun StoryLandscape(instant: Instant, coordinates: Coordinates, reducedM
     val light by animateFloatAsState(daylight, tween(duration), label = "Daylight")
     val starlight by animateFloatAsState(((-sun.elevation - 4) / 10).toFloat().coerceIn(0f, 1f), tween(duration), label = "Starlight")
     val sunX by animateFloatAsState((55 + (solarHour - 6) / 12 * 280).coerceIn(45f, 344f), tween(duration), label = "Sun horizontal")
-    val sunY by animateFloatAsState(350 - sun.elevation.toFloat().coerceIn(0f, 90f) / 65 * 75, tween(duration), label = "Sun elevation")
+    val sunY by animateFloatAsState(350 - sun.elevation.toFloat().coerceIn(0f, 90f) / 90 * 225, tween(duration), label = "Sun elevation")
     val sunAlpha by animateFloatAsState(if (sun.aboveHorizon) 1f else 0f, tween(duration), label = "Sun visibility")
 
     Canvas(modifier) {
         val wide = size.width > size.height
         val roundScale = (size.height / 790) / (size.width / 390)
+        // Keep the Sun readable in compact scene cards, independent of the portrait artwork scale.
+        val sunRadius = (size.minDimension * .085f).coerceIn(12.dp.toPx(), 22.dp.toPx()) / (size.height / 790)
+        val sunRim = 1.dp.toPx() / (size.height / 790)
         withTransform({ scale(size.width / 390, size.height / 790, pivot = Offset.Zero) }) {
             drawRect(Brush.verticalGradient(listOf(top, base), endY = 580f), size = Size(390f, 790f))
             // Fixed stars keep the scene calm and do not imply actual constellations.
@@ -65,8 +70,13 @@ internal fun StoryLandscape(instant: Instant, coordinates: Coordinates, reducedM
             }
             if (sunAlpha > 0) {
                 withTransform({ scale(roundScale, 1f, pivot = Offset(sunX, sunY)) }) {
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFDC8A).copy(alpha = .4f * sunAlpha), Color.Transparent), Offset(sunX, sunY), 90f), 90f, Offset(sunX, sunY))
-                    drawCircle(Color(0xFFFFE7B0).copy(alpha = sunAlpha), 23f, Offset(sunX, sunY))
+                    val center = Offset(sunX, sunY)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFCC70).copy(alpha = .38f * sunAlpha), Color.Transparent), center, sunRadius * 3.2f), sunRadius * 3.2f, center)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE8A3).copy(alpha = .45f * sunAlpha), Color.Transparent), center, sunRadius * 1.65f), sunRadius * 1.65f, center)
+                    drawCircle(Brush.radialGradient(
+                        listOf(Color(0xFFFFFBE6).copy(alpha = sunAlpha), Color(0xFFFFE19A).copy(alpha = sunAlpha), Color(0xFFF4B952).copy(alpha = sunAlpha)),
+                        Offset(sunX - sunRadius * .25f, sunY - sunRadius * .25f), sunRadius * 1.5f), sunRadius, center)
+                    drawCircle(Color(0xFFFFF4CB).copy(alpha = .95f * sunAlpha), sunRadius, center, style = Stroke(sunRim))
                 }
             }
             withTransform({ translate(top = -110f) }) {
@@ -120,8 +130,6 @@ internal fun StoryLandscape(instant: Instant, coordinates: Coordinates, reducedM
                 repeat(6) { i -> drawCircle(Color(0xFFF3CF85).copy(alpha = starlight * .5f), 1f, Offset(75 + i * 41f, 619 + i % 3 * 8f)) }
             }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xBB102C2C)), startY = 550f, endY = 790f), size = Size(390f, 790f))
-            // A subtle upper scrim keeps text readable throughout all sky transitions.
-            drawRect(Brush.verticalGradient(0f to Color(0x40112632), .7f to Color(0x40112632), 1f to Color.Transparent, endY = 520f), size = Size(390f, 520f))
         }
     }
 }

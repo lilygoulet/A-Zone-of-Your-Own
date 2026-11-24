@@ -2,7 +2,9 @@
 
 Native Android solar clock for UNC COMP 523. The app shows time from the Sun at a selected location, alongside civil time, sunrise and sunset.
 
-## Android 0.8.0
+## Android 0.8.1
+
+Storybook's Sun now scales to the scene card, has a brighter rim and glow, and moves higher in the sky as its calculated elevation increases. This update keeps the existing controls and workflows.
 
 - **Today:** solar and local clocks, Sun scene and horizon times. Coordinates and calculation details are in Details. Classic, Storybook and Pixel Sky use the same controls.
 - **Places:** worldwide place search with automatic coordinates and local time-zone lookup, plus an offline city directory. Saved places have a separate compact list. Save & set default restores a place when the app starts; temporary selections do not change it.
