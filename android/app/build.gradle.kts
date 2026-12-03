@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Keep release credentials outside the repository. See BUILDING.md.
+val releaseProperties = Properties()
+val releasePropertiesPath = System.getenv("SOLAR_SIGNING_PROPERTIES")
+if (!releasePropertiesPath.isNullOrBlank()) {
+    file(releasePropertiesPath).inputStream().use { releaseProperties.load(it) }
 }
 
 android {
@@ -11,8 +20,8 @@ android {
         applicationId = "com.zoneofyourown.solar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.8.1"
+        versionCode = 14
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -20,8 +29,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    signingConfigs {
+        if (releaseProperties.isNotEmpty()) {
+            create("handoffRelease") {
+                storeFile = file(requireNotNull(releaseProperties.getProperty("storeFile")))
+                storePassword = requireNotNull(releaseProperties.getProperty("storePassword"))
+                keyAlias = requireNotNull(releaseProperties.getProperty("keyAlias"))
+                keyPassword = requireNotNull(releaseProperties.getProperty("keyPassword"))
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseProperties.isNotEmpty()) {
+                signingConfig = signingConfigs.getByName("handoffRelease")
+            }
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

@@ -1,5 +1,9 @@
 # Android app
 
+## Handoff release 1.0.0
+
+The 1.0.0 release keeps the 0.8.1 feature set and adds release signing and handoff build instructions. Version code: 14. For setup, tests, signing and updates, start with [BUILDING.md](BUILDING.md). The release keystore and its passwords are distributed separately; neither belongs in this repository. See [RELEASE-1.0.0.md](RELEASE-1.0.0.md) for verification and remaining client acceptance checks.
+
 ## Storybook Sun visibility (0.8.1)
 
 The Sun scales to the scene card instead of the portrait artwork, with a brighter rim and glow. Its vertical position covers more of the sky as its calculated elevation increases. The dark overlay over the upper sky has been removed. Solar calculations, saved places, widget settings and navigation are unchanged.
@@ -140,7 +144,7 @@ To install it on a connected device:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The wrapper downloads the pinned Gradle version and checks its SHA-256 checksum. The debug APK is for development; release signing has not been configured.
+The wrapper downloads the pinned Gradle version and checks its SHA-256 checksum. The debug APK is for development. For a signed release, follow [BUILDING.md](BUILDING.md); credentials stay outside the repository.
 
 ## Download the GitHub build
 
@@ -155,7 +159,7 @@ Build and test results are recorded in [VALIDATION.md](VALIDATION.md).
 
 ## Common setup problems
 
-- **The emulator shows an older app:** stop it, then choose **Cold Boot Now** from its Device Manager menu. A Quick Boot snapshot can restore an older installation. Build this branch and run the app again, or install the newly built APK with `adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk` from the `android` folder. Replace `SERIAL` with the intended device from `adb devices`. Check **Preferences → About solar time** for version **0.8.1**. Do not use Wipe Data to update: it removes saved places and preferences. An in-place update with the same signing key preserves them. If a widget is missing, add it again from **Preferences → Widget & lock screen**.
+- **The emulator shows an older app:** stop it, then choose **Cold Boot Now** from its Device Manager menu. A Quick Boot snapshot can restore an older installation. Build this branch and run the app again, or install the newly built APK with `adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk` from the `android` folder. Replace `SERIAL` with the intended device from `adb devices`. Check **Preferences → About solar time** for version **1.0.0**. Do not use Wipe Data to update: it removes saved places and preferences. An in-place update with the same signing key preserves them. If a widget is missing, add it again from **Preferences → Widget & lock screen**.
 - **SDK location not found:** open the `android` folder in Android Studio and let it create `local.properties`. Do not commit that file.
 - **Java/Gradle error:** check that the Gradle JDK is 17 and use this project’s Gradle wrapper.
 - **INSTALL_FAILED_UPDATE_INCOMPATIBLE:** an earlier APK used a different debug signing key. Uninstall the old app on the test phone, then install again. Uninstalling clears its saved preferences.
