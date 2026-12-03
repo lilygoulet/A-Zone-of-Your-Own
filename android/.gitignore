@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+*.iml
+*.jks
+*.keystore
+captures/
+.DS_Store
+
+# Release signing secrets must stay outside source control.
+*signing*.properties

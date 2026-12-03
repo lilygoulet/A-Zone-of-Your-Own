@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">A Zone of Your Own</string>
+    <string name="widget_description">Solar time and local time for a saved place. Tap to open the app.</string>
+    <string name="glance_notification_hint">Solar time ≈ · tap to open</string>
+    <string name="glance_solar_label">Solar time ≈</string>
+    <string name="glance_app_label">Solar Time</string>
+    <string name="glance_refresh_description">Refresh solar correction</string>
+    <string name="glance_refresh_symbol">↻</string>
+    <string name="glance_choose_place">Tap to choose a saved place</string>
+    <string name="glance_solar_caps">SOLAR TIME ≈</string>
+    <string name="glance_local_label">Local time</string>
+</resources>
