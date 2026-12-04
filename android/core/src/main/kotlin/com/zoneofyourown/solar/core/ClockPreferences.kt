@@ -11,12 +11,12 @@ data class ClockSelection(
     val utc: Boolean = false,
     val home: Boolean = false,
     val mean: Boolean = false,
-    val homeZone: String = "Asia/Shanghai",
+    val homeZone: String = "America/New_York",
     val worldZones: List<String> = emptyList(),
     val order: List<String> = emptyList(),
 ) {
     val count: Int get() = listOf(local, utc, home, mean).count { it } + worldZones.size
-    fun safeHomeZone(): ZoneId = runCatching { ZoneId.of(homeZone) }.getOrDefault(ZoneId.of("Asia/Shanghai"))
+    fun safeHomeZone(): ZoneId = runCatching { ZoneId.of(homeZone) }.getOrDefault(ZoneId.of("America/New_York"))
     fun normalized(): ClockSelection {
         val fixed = listOf(local, utc, home, mean).count { it }
         val result = copy(homeZone = safeHomeZone().id, worldZones = worldZones

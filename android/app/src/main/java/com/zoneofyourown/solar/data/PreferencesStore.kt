@@ -60,7 +60,7 @@ class PreferencesStore(context: Context) {
                 utc = values[Keys.utc] ?: false,
                 home = values[Keys.home] ?: false,
                 mean = values[Keys.mean] ?: false,
-                homeZone = ClockSelection(homeZone = values[Keys.homeZone] ?: "Asia/Shanghai").safeHomeZone().id,
+                homeZone = ClockSelection(homeZone = values[Keys.homeZone] ?: "America/New_York").safeHomeZone().id,
                 worldZones = values[Keys.worldZones].orEmpty().split('|'),
                 order = values[Keys.order].orEmpty().split('|'),
             ).normalized(),

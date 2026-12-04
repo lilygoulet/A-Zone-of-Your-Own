@@ -91,7 +91,7 @@ class SolarCalculatorTest {
 
     @Test fun invalidSavedZoneFallsBackWithoutChangingClocks() {
         val selection = ClockSelection(local = true, homeZone = "Invalid/Zone")
-        assertEquals(ZoneId.of("Asia/Shanghai"), selection.safeHomeZone())
+        assertEquals(ZoneId.of("America/New_York"), selection.safeHomeZone())
         assertTrue(selection.local)
         assertEquals(1, selection.count)
     }

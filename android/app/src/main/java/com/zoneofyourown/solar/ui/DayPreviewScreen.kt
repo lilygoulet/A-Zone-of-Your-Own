@@ -22,9 +22,18 @@ import java.util.Locale
 import kotlin.math.roundToLong
 
 internal fun sceneZone(position: Position): ZoneId = position.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
-internal fun civilTimeLabel(position: Position): String = if (position.zoneId == null) "Phone time (place zone unknown)" else "Local time"
-internal fun sceneZoneLabel(position: Position, zone: ZoneId): String =
-    "${if(position.zoneId==null) "Phone zone" else "Place zone"} · ${zone.id}"
+// With the device's own location, the phone's time zone is the local time zone:
+// Android updates it automatically (network time zone) when the user travels.
+internal fun usesPhoneZoneAsLocal(position: Position): Boolean = position.zoneId == null && position.mode == LocationMode.DEVICE
+internal fun civilTimeLabel(position: Position): String = when {
+    position.zoneId != null || usesPhoneZoneAsLocal(position) -> "Local time"
+    else -> "Phone time (place zone unknown)"
+}
+internal fun sceneZoneLabel(position: Position, zone: ZoneId): String = when {
+    position.zoneId != null -> "Place zone · ${zone.id}"
+    usesPhoneZoneAsLocal(position) -> "Local zone (from phone) · ${zone.id}"
+    else -> "Phone zone · ${zone.id}"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -337,7 +337,7 @@ class SolarViewModel @JvmOverloads constructor(
     fun saveCurrentAsDefault() {
         val current = position ?: return
         val existing = preferences.places.find { it.id == current.savedPlaceId || (it.coordinates == current.coordinates && it.zoneId == current.zoneId) }
-        val place = existing ?: SavedPlace(UUID.randomUUID().toString(), current.label.removeSuffix(" · Example").take(60), current.coordinates, current.zoneId)
+        val place = existing ?: SavedPlace(UUID.randomUUID().toString(), current.label.removeSuffix(" · Example").take(60), current.coordinates, current.zoneId ?: current.takeIf { it.mode == LocationMode.DEVICE }?.let { ZoneId.systemDefault().id })
         savePlace(place, onSaved = {}, usePlace = true, makeDefault = true)
     }
     fun clearSavedPlaces() = save {
@@ -399,7 +399,7 @@ class SolarViewModel @JvmOverloads constructor(
         savingPlace = true
         viewModelScope.launch {
             try {
-                val place = SavedPlace(UUID.randomUUID().toString(), current.label.removeSuffix(" · Example").take(60), current.coordinates, current.zoneId)
+                val place = SavedPlace(UUID.randomUUID().toString(), current.label.removeSuffix(" · Example").take(60), current.coordinates, current.zoneId ?: current.takeIf { it.mode == LocationMode.DEVICE }?.let { ZoneId.systemDefault().id })
                 store.savePlace(place, forWidget = true)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { message = "Couldn’t save this place. Check your saved-place limit and try again." }
