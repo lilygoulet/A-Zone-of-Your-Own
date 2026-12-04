@@ -1,8 +1,8 @@
 # Android app
 
-## Handoff release 1.0.0
+## Release 1.0.1
 
-The 1.0.0 release keeps the 0.8.1 feature set and adds release signing and handoff build instructions. Version code: 14. For setup, tests, signing and updates, start with [BUILDING.md](BUILDING.md). The release keystore and its passwords are distributed separately; neither belongs in this repository. See [RELEASE-1.0.0.md](RELEASE-1.0.0.md) for verification and remaining client acceptance checks.
+The 1.0.1 release updates device-location time-zone labels, keeps the phone zone when saving device locations, and defaults Home time to America/New_York. It uses the same release key as 1.0.0. Version code: 15. For setup, tests, signing and updates, start with [BUILDING.md](BUILDING.md). The release keystore and its passwords are distributed separately; neither belongs in this repository. See [RELEASE-1.0.1.md](RELEASE-1.0.1.md) for verification and remaining client acceptance checks.
 
 ## Storybook Sun visibility (0.8.1)
 
@@ -46,7 +46,7 @@ Android 8.0 (API 26) or newer is required. On phones without Play services, devi
 
 ## Home comparison, widget and lock screen (0.7.0)
 
-Today shows apparent solar time and the selected place’s civil time together. The difference uses that place’s named zone, including the rules for the displayed date. Daily preview compares both clocks at the preview instant. If the zone is unknown, the fallback explicitly says Phone time. The optional comparison clock previously labeled Local time is now Phone time; its behavior and saved setting are unchanged.
+Today shows apparent solar time and the selected place’s civil time together. The difference uses that place’s named zone, including the rules for the displayed date. Daily preview compares both clocks at the preview instant. For device location, the phone zone is labeled Local time. For other coordinates without a known zone, the fallback explicitly says Phone time. The optional comparison clock previously labeled Local time is now Phone time; its behavior and saved setting are unchanged.
 
 1. Open **Preferences → Widget & lock screen**.
 2. Choose a saved place, or tap **Save [current place] for widgets**. This explicitly saves its fixed coordinates. Choosing another place in Today does not change the widget’s place.
@@ -159,7 +159,7 @@ Build and test results are recorded in [VALIDATION.md](VALIDATION.md).
 
 ## Common setup problems
 
-- **The emulator shows an older app:** stop it, then choose **Cold Boot Now** from its Device Manager menu. A Quick Boot snapshot can restore an older installation. Build this branch and run the app again, or install the newly built APK with `adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk` from the `android` folder. Replace `SERIAL` with the intended device from `adb devices`. Check **Preferences → About solar time** for version **1.0.0**. Do not use Wipe Data to update: it removes saved places and preferences. An in-place update with the same signing key preserves them. If a widget is missing, add it again from **Preferences → Widget & lock screen**.
+- **The emulator shows an older app:** stop it, then choose **Cold Boot Now** from its Device Manager menu. A Quick Boot snapshot can restore an older installation. Build this branch and run the app again, or install the newly built APK with `adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk` from the `android` folder. Replace `SERIAL` with the intended device from `adb devices`. Check **Preferences → About solar time** for version **1.0.1**. Do not use Wipe Data to update: it removes saved places and preferences. An in-place update with the same signing key preserves them. If a widget is missing, add it again from **Preferences → Widget & lock screen**.
 - **SDK location not found:** open the `android` folder in Android Studio and let it create `local.properties`. Do not commit that file.
 - **Java/Gradle error:** check that the Gradle JDK is 17 and use this project’s Gradle wrapper.
 - **INSTALL_FAILED_UPDATE_INCOMPATIBLE:** an earlier APK used a different debug signing key. Uninstall the old app on the test phone, then install again. Uninstalling clears its saved preferences.

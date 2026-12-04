@@ -1,6 +1,6 @@
-# Build and update Solar Time 1.0.0
+# Build and update Solar Time 1.0.1
 
-This handoff contains the Android app and its tests. Open the **android** folder, not the outer ZIP folder. The release is version **1.0.0**, version code **14**, application ID **com.zoneofyourown.solar**.
+This handoff contains the Android app and its tests. Open the **android** folder, not the outer ZIP folder. The release is version **1.0.1**, version code **15**, application ID **com.zoneofyourown.solar**.
 
 ## Tools
 
@@ -91,24 +91,24 @@ If apksigner is not on PATH, run it from your SDK's `build-tools/35.0.0` folder 
 
 For a **first release installation**, record any saved places in an older debug/test build before uninstalling it. A debug build has a different signing certificate; it cannot be updated in place by this release. Uninstalling deletes its local data.
 
-For **future release updates**, keep the application ID and signing key unchanged. Increase `versionCode` above 14 in `app/build.gradle.kts` and choose a new `versionName`, such as 1.0.1. Also update the version label in HelpScreen.kt. Test the update without uninstalling:
+For **future release updates**, keep the application ID and signing key unchanged. Increase `versionCode` above 15 in `app/build.gradle.kts` and choose a new `versionName`, such as 1.0.2. Also update the version label in HelpScreen.kt. Test the update without uninstalling:
 
 ```sh
 adb devices
 adb -s DEVICE_SERIAL install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Replace DEVICE_SERIAL with the intended device from adb devices. Enable USB debugging and accept the device prompt first. Check that saved places, the default place, themes and clocks survive. The handoff check installs a clean-source rebuild of signed 1.0.0 over the original 1.0.0 package as a retention smoke test; it does not substitute for testing a later changed version.
+Replace DEVICE_SERIAL with the intended device from adb devices. Enable USB debugging and accept the device prompt first. Check that saved places, the default place, themes and clocks survive. The December 4, 2026 release check installed signed 1.0.1 over signed 1.0.0 on an Android 15 / API 35 emulator. The saved/default Sitterson Hall place, UTC clock, Storybook theme and visible preferences were retained. Repeat this check for every later update.
 
 ## Verify the download
 
 In the APK folder, compare SHA-256 with the supplied checksum text file:
 
 ```sh
-shasum -a 256 SolarTime-1.0.0.apk
+shasum -a 256 SolarTime-1.0.1.apk
 ```
 
-Linux: `sha256sum SolarTime-1.0.0.apk`. Windows PowerShell: `Get-FileHash .\SolarTime-1.0.0.apk -Algorithm SHA256`.
+Linux: `sha256sum SolarTime-1.0.1.apk`. Windows PowerShell: `Get-FileHash .\SolarTime-1.0.1.apk -Algorithm SHA256`.
 
 ## Troubleshooting
 
